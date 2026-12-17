@@ -20,7 +20,8 @@ test cases.
 | Open conflicts | 2 |
 
 > **Read the Documents vs. Implementation and Open Questions sections before using this
-> document.** Anything tagged `(inferred — …)` has not been verified against an artifact.
+> document.** Each use case's numbered **Main flow** becomes one test case: write every step
+> as `Actor does something → what they see`. Anything tagged `(inferred — …)` has not been verified against an artifact.
 > This document is the review gate: a wrong rule costs minutes here and days downstream.
 
 ## Actors
@@ -58,14 +59,15 @@ flowchart LR
 ## UC1 — Customer books a service the owner published
 
 **Goal:** a customer gets an appointment.
-**Preconditions:** the owner has launched *Website Audit* and opened 10–20 Jan with 9 AM and 10 AM.
+**Preconditions:** the owner has launched Website Audit and opened 10–20 Jan with 9 AM and 10 AM, and the customer has registered.
+**Depth:** smoke
 
 **Main flow**
-1. Customer registers and opens Schedule Manager. Only dates inside an availability window can be picked.
-2. Customer picks 15 Jan → only services available that day are offered.
-3. Customer picks *Website Audit* → only that window's slots are offered.
-4. Customer picks 9 AM, adds a note → *Add Schedule* → "Schedule Added Successfully!"
-5. Owner opens Schedule Manager → sees the booking for 15 Jan, 9 AM.
+1. Customer opens Schedule Manager → only dates from 10 to 20 Jan can be picked.
+2. Customer picks 15 Jan → only Website Audit is offered.
+3. Customer picks Website Audit → only 9 AM and 10 AM are offered.
+4. Customer picks 9 AM, adds a note and clicks *Add Schedule* → "Schedule Added Successfully!" is shown and the booking appears in their list.
+5. Owner opens Schedule Manager → the booking is listed for 15 Jan at 9 AM.
 
 ```mermaid
 sequenceDiagram
@@ -102,12 +104,13 @@ sequenceDiagram
 ## UC2 — Customer reschedules
 
 **Goal:** move an appointment to another slot.
-**Preconditions:** UC1 completed.
+**Preconditions:** the customer has a 9 AM booking on 15 Jan for Website Audit.
+**Depth:** regression
 
 **Main flow**
-1. Customer clicks *Edit* → the form loads the booking; the button reads *Update Schedule*.
-2. Customer switches 9 AM → 10 AM → *Update Schedule* → "Schedule Updated Successfully!"
-3. Owner sees one booking, now at 10 AM.
+1. Customer clicks *Edit* on the booking → the form loads it and the button reads *Update Schedule*.
+2. Customer picks 10 AM instead of 9 AM and clicks *Update Schedule* → "Schedule Updated Successfully!" is shown and the booking shows 10 AM.
+3. Owner opens Schedule Manager → exactly one booking is listed for 15 Jan, now at 10 AM.
 
 **Rules**
 
@@ -120,10 +123,14 @@ sequenceDiagram
 
 ## UC3 — Customer cancels and the slot reopens
 
+**Goal:** give up an appointment so someone else can take the slot.
+**Preconditions:** the customer has a 9 AM booking on 15 Jan for Website Audit.
+**Depth:** regression
+
 **Main flow**
-1. Customer clicks *Delete* and confirms → "Schedule deleted successfully!"
-2. The booking disappears for the customer and the owner.
-3. The slot is offered again for that date.
+1. Customer clicks *Delete* on the booking and confirms → "Schedule deleted successfully!" is shown and the booking leaves their list.
+2. Owner opens Schedule Manager → the booking is no longer listed.
+3. Customer picks 15 Jan and Website Audit → 9 AM is offered again.
 
 **Rules**
 
@@ -135,10 +142,14 @@ sequenceDiagram
 
 ## UC4 — Two customers want the same slot
 
+**Goal:** a second customer books without seeing or taking the first customer's slot.
+**Preconditions:** Alice and Bob have registered, and the owner has opened 15 Jan for Website Audit with 9 AM and 10 AM.
+**Depth:** regression
+
 **Main flow**
-1. Alice books 9 AM on 15 Jan.
-2. Bob opens Schedule Manager → he does not see Alice's booking.
-3. Bob picks 15 Jan and *Website Audit* → 9 AM is not offered; 10 AM is.
+1. Alice books 9 AM on 15 Jan for Website Audit → "Schedule Added Successfully!" is shown.
+2. Bob opens Schedule Manager → Alice's booking is not in his list.
+3. Bob picks 15 Jan and Website Audit → only 10 AM is offered.
 
 **Alternate flow:** Bob submits 9 AM from a stale page → rejected as already taken.
 
@@ -169,10 +180,13 @@ sequenceDiagram
 
 ## UC5 — Owner opens an overlapping availability window
 
+**Goal:** the owner can't publish two windows for the same dates, and knows why.
+**Preconditions:** the owner has a Website Audit window from 10 to 20 Jan.
+**Depth:** regression
+
 **Main flow**
-1. Owner has a window 10–20 Jan and adds another for 18–25 Jan.
-2. No second window is created.
-3. Owner is told the dates collide.
+1. Owner adds a Website Audit window from 18 to 25 Jan → "Availability Dates collide with existing availability." is shown.
+2. Owner checks the availability list → only the 10–20 Jan window is listed.
 
 ```mermaid
 flowchart TD
@@ -211,21 +225,10 @@ Status vocabulary: `⚠ CONFLICT` (both sides state a value and they differ) ·
 `NOT IMPLEMENTED` (documented, absent from source) ·
 `UNDOCUMENTED` (in source, absent from the documents) · `AGREED` (both, matching).
 
-## Proposed scenarios
-
-| # | Scenario | Depth | Given | When | Then |
-|---|---|---|---|---|---|
-| 1 | UC1: Customer books a published slot | smoke | the owner has published Website Audit with 9 AM and 10 AM from 10 to 20 Jan | the customer picks 15 Jan and picks Website Audit and picks 9 AM and clicks Add Schedule | the message "Schedule Added Successfully!" is shown and the owner sees the booking for 15 Jan at 9 AM |
-| 2 | UC1: Only published services and slots are offered | regression | the owner has published Website Audit with 9 AM and 10 AM from 10 to 20 Jan | the customer picks 15 Jan and picks Website Audit | only Website Audit is offered and only 9 AM and 10 AM are offered |
-| 3 | UC2: Customer reschedules to another slot | regression | the customer has a 9 AM booking on 15 Jan | the customer clicks Edit and picks 10 AM and clicks Update Schedule | the message "Schedule Updated Successfully!" is shown and the owner sees one booking at 10 AM |
-| 4 | UC3: Cancelled slot is offered again | regression | the customer has a 9 AM booking on 15 Jan | the customer clicks Delete and confirms and picks 15 Jan and picks Website Audit | the booking is gone for both actors and 9 AM is offered again |
-| 5 | UC4: Taken slot is not offered to a second customer | regression | Alice has booked 9 AM on 15 Jan | Bob picks 15 Jan and picks Website Audit | only 10 AM is offered and Alice's booking is not visible to Bob |
-| 6 | UC5: Overlapping window is refused with a reason | regression | the owner has a window from 10 to 20 Jan | the owner adds a window from 18 to 25 Jan | the message "Availability Dates collide with existing availability." is shown and no second window is created |
-
 ## Open Questions
 
 | # | Question | Blocks |
 |---|---|---|
-| 1 | Is a slot exclusive to one customer? The spec says yes; the code allows double booking. | Scenario 5 |
-| 2 | Should customers be able to manage services and availability? | Access coverage |
-| 3 | What should a customer see on a date with no services? | Scenario 2 |
+| 1 | Is a slot exclusive to one customer? The spec says yes; the code allows double booking. | UC4 |
+| 2 | Should customers be able to manage services and availability? | Access coverage (no UC yet) |
+| 3 | What should a customer see on a date with no services? | UC1 step 2 |

@@ -30,7 +30,7 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.doc-preview')).toContainText('```mermaid');
     await expect(page.locator('.chip-warn')).toContainText('2 open conflicts');
     await expect(page.locator('.doc-meta')).toContainText('5 use cases');
-    await expect(page.locator('.doc-meta')).toContainText('6 proposed scenarios');
+    await expect(page.locator('.doc-meta')).toContainText('16 main-flow steps');
     await expect(page.locator('.stepper li').nth(1)).toHaveClass(/active/);
   });
 
@@ -45,14 +45,23 @@ test.describe('QA Pipeline Demo', () => {
 
     const mdPath = path.join(os.tmpdir(), `pw-${testInfo.workerIndex}-UseCaseFlow_Booking.md`);
     await mdDownload.saveAs(mdPath);
-    expect(fs.readFileSync(mdPath, 'utf8')).toContain('Proposed scenarios');
+    expect(fs.readFileSync(mdPath, 'utf8')).toContain('**Main flow**');
 
     // Re-upload it as the reviewed copy.
     await page.locator('.file-drop input[type="file"]').setInputFiles(mdPath);
 
-    // The sample doc holds 6 proposed scenarios, one or more per use case.
-    await expect(page.locator('.case')).toHaveCount(6);
-    await expect(page.locator('.stage-note')).toContainText('6');
+    // One test case per use case in the sample doc.
+    await expect(page.locator('.case')).toHaveCount(5);
+    await expect(page.locator('.stage-note')).toContainText('5');
+
+    // UC1: a set-up step plus its 5 main-flow steps, each keeping its actor and its own result.
+    const uc1 = page.locator('.case').first();
+    await expect(uc1.locator('tbody tr')).toHaveCount(6);
+    await expect(uc1.locator('tbody tr').nth(2)).toContainText('Customer picks 15 Jan');
+    await expect(uc1.locator('tbody tr').nth(2)).toContainText('Only Website Audit is offered');
+    await expect(uc1.locator('tbody tr').nth(5)).toContainText('Owner opens Schedule Manager');
+    await expect(uc1.locator('tbody tr').nth(5)).toContainText('The booking is listed for 15 Jan at 9 AM');
+    await expect(page.locator('.case-steps').filter({ hasText: 'The action is accepted' })).toHaveCount(0);
 
     // Smoke scenario must come out as Priority 1, the rest as Priority 2.
     await expect(page.locator('.case').first().locator('.chip')).toHaveText('Priority 1');
@@ -60,7 +69,8 @@ test.describe('QA Pipeline Demo', () => {
 
     // Gherkin is present and tag-free (tags belong to the .feature file).
     const gherkin = await page.locator('.case').first().locator('.case-gherkin pre').innerText();
-    expect(gherkin).toContain('Scenario: UC1: Customer books a published slot');
+    expect(gherkin).toContain('Scenario: UC1: Customer books a service the owner published');
+    expect(gherkin).toContain('When Owner opens Schedule Manager');
     expect(gherkin).toContain('Given ');
     expect(gherkin).toContain('When ');
     expect(gherkin).toContain('Then ');
@@ -82,21 +92,21 @@ test.describe('QA Pipeline Demo', () => {
     );
 
     // Parent row: empty ID, Work Item Type, Title, empty D-G, Priority, quoted Gherkin.
-    expect(lines[1]).toMatch(/^,Test Case,UC1: Customer books a published slot,,,,,1,"Scenario:/);
+    expect(lines[1]).toMatch(/^,Test Case,UC1: Customer books a service the owner published,,,,,1,"Scenario:/);
 
     // Step rows carry only Test Step / Step Action / Step Expected.
     const stepRow = lines.find(l => /^,,,1,/.test(l));
     expect(stepRow).toBeDefined();
     expect(stepRow!.endsWith(',,,')).toBe(true);
 
-    // Six parent rows, one per scenario.
-    expect(lines.filter(l => l.startsWith(',Test Case,')).length).toBe(6);
+    // Five parent rows, one per use case.
+    expect(lines.filter(l => l.startsWith(',Test Case,')).length).toBe(5);
 
     // No em dashes — Excel renders them as mojibake in its default encoding.
     expect(csv).not.toContain('—');
   });
 
-  test('should reject a file with no Proposed scenarios table', async ({ page }) => {
+  test('should reject a file with no use cases', async ({ page }) => {
     await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
 
     const emptyPath = path.join(os.tmpdir(), 'pw-empty-doc.md');
@@ -104,7 +114,7 @@ test.describe('QA Pipeline Demo', () => {
 
     await page.locator('.file-drop input[type="file"]').setInputFiles(emptyPath);
 
-    await expect(page.locator('.error')).toContainText('No "Proposed scenarios" table found');
+    await expect(page.locator('.error')).toContainText('No use cases found');
     await expect(page.locator('.case')).toHaveCount(0);
   });
 });

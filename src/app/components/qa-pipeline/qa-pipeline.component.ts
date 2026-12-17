@@ -1,13 +1,18 @@
 import { Component, Inject, PLATFORM_ID, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
-interface Scenario {
-  index: number;
-  title: string;
-  depth: string;
-  given: string;
+/** One numbered main-flow step, as the author wrote it: "Actor does X → what they see". */
+interface FlowStep {
   when: string;
   then: string;
+}
+
+interface UseCase {
+  id: string;
+  title: string;
+  preconditions: string;
+  priority: number;
+  flow: FlowStep[];
 }
 
 interface TestStep {
@@ -46,11 +51,12 @@ export class QaPipelineComponent {
   // Review-gate counts, read from the document itself so the chips can't drift from it.
   readonly docName = DOC_NAME;
   readonly csvName = CSV_NAME;
-  readonly useCaseCount = computed(() => (this.doc().match(/^##\s+UC\d+/gm) ?? []).length);
+  readonly useCases = computed(() => this.parseUseCases(this.doc()));
+  readonly useCaseCount = computed(() => this.useCases().length);
+  readonly flowStepCount = computed(() => this.useCases().reduce((n, u) => n + u.flow.length, 0));
   readonly conflictCount = computed(() =>
     this.doc().split(/\r?\n/).filter(l => l.trim().startsWith('|') && l.includes('⚠ CONFLICT')).length
   );
-  readonly scenarioCount = computed(() => this.parseScenarios(this.doc()).length);
   readonly stepCount = computed(() =>
     this.testCases().reduce((n, tc) => n + tc.steps.length, 0)
   );
@@ -92,18 +98,18 @@ export class QaPipelineComponent {
     this.uploadedName.set(file.name);
 
     const text = await file.text();
-    const scenarios = this.parseScenarios(text);
+    const useCases = this.parseUseCases(text);
 
-    if (scenarios.length === 0) {
+    if (useCases.length === 0) {
       this.parseError.set(
-        'No "Proposed scenarios" table found. The reviewed file must keep that section — ' +
-        'it is the contract between the two steps.'
+        'No use cases found. The reviewed file must keep its "## UC1 — …" sections, each with a ' +
+        'numbered **Main flow** — they are the contract between the two steps.'
       );
       this.testCases.set([]);
       return;
     }
 
-    this.testCases.set(scenarios.map(s => this.toTestCase(s)));
+    this.testCases.set(useCases.map(u => this.toTestCase(u)));
     this.stage.set(3);
     input.value = '';
   }
@@ -121,85 +127,101 @@ export class QaPipelineComponent {
   }
 
   // ── Parsing ──────────────────────────────────────────────
-  /** Pulls the rows of the "Proposed scenarios" markdown table. */
-  private parseScenarios(markdown: string): Scenario[] {
-    const lines = markdown.split(/\r?\n/);
-    const heading = lines.findIndex(l => /^#{2,4}\s+Proposed scenarios\s*$/i.test(l.trim()));
-    if (heading === -1) return [];
+  /** Reads every "## UCn — title" section: its preconditions, depth and numbered main flow. */
+  private parseUseCases(markdown: string): UseCase[] {
+    const useCases: UseCase[] = [];
+    let current: UseCase | null = null;
+    let inFlow = false;
 
-    const scenarios: Scenario[] = [];
-    let seenSeparator = false;
+    for (const raw of markdown.split(/\r?\n/)) {
+      const line = raw.trim();
 
-    for (let i = heading + 1; i < lines.length; i++) {
-      const line = lines[i].trim();
-
-      if (line.startsWith('#')) break;              // next section
-      if (!line.startsWith('|')) {
-        if (scenarios.length > 0) break;            // table ended
-        continue;                                   // blank line before it
+      const heading = /^##\s+(UC\d+)\s*[—–:-]\s*(.+)$/.exec(line);
+      if (heading) {
+        current = { id: heading[1], title: this.clean(heading[2]), preconditions: '', priority: 2, flow: [] };
+        useCases.push(current);
+        inFlow = false;
+        continue;
       }
-      if (/^\|[\s|:-]+\|$/.test(line)) {            // |---|---| separator
-        seenSeparator = true;
+      if (!current) continue;
+      if (/^#{1,2}\s/.test(line)) {                // next top-level section ends the use case
+        current = null;
         continue;
       }
 
-      const cells = line.slice(1, -1).split('|').map(c => this.clean(c));
-      if (!seenSeparator) continue;                 // header row
-      if (cells.length < 6) continue;
+      const field = /^\*\*(Preconditions|Depth):\*\*\s*(.*)$/i.exec(line);
+      if (field) {
+        if (field[1].toLowerCase() === 'depth') current.priority = /smoke/i.test(field[2]) ? 1 : 2;
+        else current.preconditions = this.clean(field[2]);
+        continue;
+      }
+      if (/^\*\*Main flow\*\*/i.test(line)) {
+        inFlow = true;
+        continue;
+      }
 
-      scenarios.push({
-        index: scenarios.length + 1,
-        title: cells[1],
-        depth: cells[2].toLowerCase(),
-        given: cells[3],
-        when: cells[4],
-        then: cells[5]
-      });
+      const item = /^\d+\.\s+(.+)$/.exec(line);
+      if (inFlow && item) {
+        current.flow.push(this.toFlowStep(this.clean(item[1])));
+      } else if (inFlow && line && current.flow.length > 0) {
+        inFlow = false;                             // the numbered list has ended
+      }
     }
 
-    return scenarios.filter(s => s.title.length > 0);
+    return useCases.filter(u => u.flow.length > 0);
+  }
+
+  /** The last arrow separates what the actor does from what they should see. */
+  private toFlowStep(text: string): FlowStep {
+    const parts = text.split(/\s+→\s+/).map(p => this.trimPeriod(p)).filter(p => p.length > 0);
+    if (parts.length < 2) return { when: this.trimPeriod(text), then: '' };
+    return { when: parts.slice(0, -1).join(', then '), then: parts[parts.length - 1] };
   }
 
   /** Strips markdown emphasis and backticks, collapses whitespace. */
   private clean(cell: string): string {
     return cell
       .replace(/`/g, '')
-      .replace(/\*\*/g, '')
+      .replace(/\*+/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
+  private trimPeriod(text: string): string {
+    return text.trim().replace(/\.$/, '');
+  }
+
   // ── Generation ───────────────────────────────────────────
-  private toTestCase(s: Scenario): TestCase {
-    const priority = s.depth.includes('smoke') ? 1 : 2;
+  /** One test case per use case; each main-flow step keeps its actor and its own expected result. */
+  private toTestCase(u: UseCase): TestCase {
+    const steps: TestStep[] = [];
+    if (u.preconditions) {
+      steps.push({
+        action: this.sentence(`Set up: ${u.preconditions}`),
+        expected: 'The preconditions are in place'
+      });
+    }
+    for (const s of u.flow) {
+      steps.push({
+        action: this.sentence(s.when),
+        expected: s.then ? this.sentence(s.then) : 'The step completes without an error'
+      });
+    }
 
     const gherkin = [
-      `Scenario: ${s.title}`,
-      `  Given ${s.given}`,
-      `  When ${s.when}`,
-      `  Then ${s.then}`
+      `Scenario: ${u.id}: ${u.title}`,
+      ...(u.preconditions ? [`  Given ${this.trimPeriod(u.preconditions)}`] : []),
+      ...u.flow.flatMap(s => [
+        `  When ${s.when}`,
+        `  Then ${s.then || 'the step completes without an error'}`
+      ])
     ].join('\n');
 
-    // The When column often chains actions with "and" — each becomes its own step.
-    const actions = s.when.split(/\s+and\s+/i).filter(a => a.trim().length > 0);
-
-    const steps: TestStep[] = [
-      { action: this.sentence(`ensure ${s.given}`), expected: this.sentence(`${s.given}`) }
-    ];
-
-    actions.forEach((action, i) => {
-      const last = i === actions.length - 1;
-      steps.push({
-        action: this.sentence(action),
-        expected: last ? this.sentence(s.then) : 'The action is accepted'
-      });
-    });
-
-    return { title: s.title, priority, gherkin, steps };
+    return { title: `${u.id}: ${u.title}`, priority: u.priority, gherkin, steps };
   }
 
   private sentence(text: string): string {
-    const t = text.trim().replace(/^the\s+/i, m => m);
+    const t = this.trimPeriod(text);
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 

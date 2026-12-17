@@ -79,7 +79,7 @@
         <div class="doc-meta">
           <span class="chip chip-warn">{{ conflictCount() }} open conflicts</span>
           <span class="chip">{{ useCaseCount() }} use cases</span>
-          <span class="chip">{{ scenarioCount() }} proposed scenarios</span>
+          <span class="chip">{{ flowStepCount() }} main-flow steps</span>
         </div>
 
         <pre class="doc-preview"><code>{{ doc() }}</code></pre>
@@ -87,7 +87,7 @@
         <div class="gate">
           <div class="gate-step">
             <strong>Download it</strong>
-            <p>Edit the file in your own editor &mdash; settle the conflicts, drop or add scenarios.</p>
+            <p>Edit the file in your own editor &mdash; settle the conflicts, fix or add use cases and their steps.</p>
             <button class="cta-button cta-outline" (click)="downloadDoc()">
               <span class="material-icons">download</span>
               {{ docName }}
@@ -124,7 +124,8 @@
         <p class="stage-note">
           Parsed from <code>{{ uploadedName() }}</code> &mdash;
           <strong>{{ testCases().length }}</strong> test cases,
-          <strong>{{ stepCount() }}</strong> steps. Each carries its scenario as Gherkin in the
+          <strong>{{ stepCount() }}</strong> steps, one test case per use case, with each step taken from
+          its main flow. Each carries its use case as Gherkin in the
           Description column, so the same row seeds an Azure DevOps test case
           <em>and</em> a <code>.feature</code> file.
         </p>
