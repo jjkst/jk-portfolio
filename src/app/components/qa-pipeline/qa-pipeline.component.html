@@ -20,10 +20,15 @@
       <span class="step-label">Review gate</span>
       <span class="step-detail">Use-case flow as Markdown</span>
     </li>
-    <li [class.active]="stage() === 3">
+    <li [class.active]="stage() === 3" [class.done]="stage() > 3">
       <span class="step-num">3</span>
       <span class="step-label">Test cases</span>
       <span class="step-detail">CSV + Gherkin</span>
+    </li>
+    <li [class.active]="stage() === 4">
+      <span class="step-num">4</span>
+      <span class="step-label">Feature file</span>
+      <span class="step-detail">Reqnroll .feature</span>
     </li>
   </ol>
 
@@ -165,7 +170,8 @@
         }
 
         <div class="stage-actions">
-          <button class="cta-button" (click)="downloadCsv()">
+          <button class="cta-button" (click)="generateFeature()">Generate the feature file</button>
+          <button class="cta-button cta-outline" (click)="downloadCsv()">
             <span class="material-icons">download</span>
             {{ csvName }}
           </button>
@@ -174,8 +180,36 @@
 
         <p class="stage-footnote">
           The CSV matches the Azure DevOps import layout &mdash; parent row plus numbered step
-          rows, <code>Tags</code> left for the feature file to fill. In the full pipeline the next
-          command turns the Gherkin into a Reqnroll <code>.feature</code> and its step definitions.
+          rows, <code>Tags</code> carrying the same use case and depth as the feature file.
+        </p>
+      </div>
+    }
+
+    <!-- ── Stage 4 ─────────────────────────────────────── -->
+    @if (stage() === 4) {
+      <div class="stage">
+        <h3>4 &middot; A Reqnroll feature file, generated from the test cases</h3>
+        <p class="stage-note">
+          <code>{{ featureFile() }}</code> &mdash; one scenario per test case, tagged with its use case
+          and depth (<code>&#64;smoke</code> / <code>&#64;regression</code>) so a run can be filtered the
+          same way the test plan is. Quoted messages and values stay quoted, so they bind as step
+          parameters.
+        </p>
+
+        <pre class="doc-preview feature-preview"><code>{{ feature() }}</code></pre>
+
+        <div class="stage-actions">
+          <button class="cta-button" (click)="downloadFeature()">
+            <span class="material-icons">download</span>
+            {{ featureFile() }}
+          </button>
+          <button class="link-button" (click)="backToTestCases()">Back to the test cases</button>
+          <button class="link-button" (click)="reset()">Run it again</button>
+        </div>
+
+        <p class="stage-footnote">
+          Next in the full pipeline: step definitions for every step in this file, then page
+          objects generated from the source.
         </p>
       </div>
     }

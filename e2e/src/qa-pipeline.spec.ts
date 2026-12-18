@@ -15,7 +15,7 @@ test.describe('QA Pipeline Demo', () => {
 
   test('should start on stage 1 with the sample inputs', async ({ page }) => {
     const stepper = page.locator('.stepper li');
-    await expect(stepper).toHaveCount(3);
+    await expect(stepper).toHaveCount(4);
     await expect(stepper.nth(0)).toHaveClass(/active/);
     await expect(page.locator('.input-card')).toHaveCount(2);
   });
@@ -57,9 +57,9 @@ test.describe('QA Pipeline Demo', () => {
     // UC1: a set-up step plus its 5 main-flow steps, each keeping its actor and its own result.
     const uc1 = page.locator('.case').first();
     await expect(uc1.locator('tbody tr')).toHaveCount(6);
-    await expect(uc1.locator('tbody tr').nth(2)).toContainText('Customer picks 15 Jan');
+    await expect(uc1.locator('tbody tr').nth(2)).toContainText('The customer picks 15 Jan');
     await expect(uc1.locator('tbody tr').nth(2)).toContainText('Only Website Audit is offered');
-    await expect(uc1.locator('tbody tr').nth(5)).toContainText('Owner opens Schedule Manager');
+    await expect(uc1.locator('tbody tr').nth(5)).toContainText('The owner opens Schedule Manager');
     await expect(uc1.locator('tbody tr').nth(5)).toContainText('The booking is listed for 15 Jan at 9 AM');
     await expect(page.locator('.case-steps').filter({ hasText: 'The action is accepted' })).toHaveCount(0);
 
@@ -70,7 +70,7 @@ test.describe('QA Pipeline Demo', () => {
     // Gherkin is present and tag-free (tags belong to the .feature file).
     const gherkin = await page.locator('.case').first().locator('.case-gherkin pre').innerText();
     expect(gherkin).toContain('Scenario: UC1: Customer books a service the owner published');
-    expect(gherkin).toContain('When Owner opens Schedule Manager');
+    expect(gherkin).toContain('When the owner opens Schedule Manager');
     expect(gherkin).toContain('Given ');
     expect(gherkin).toContain('When ');
     expect(gherkin).toContain('Then ');
@@ -92,7 +92,7 @@ test.describe('QA Pipeline Demo', () => {
     );
 
     // Parent row: empty ID, Work Item Type, Title, empty D-G, Priority, quoted Gherkin.
-    expect(lines[1]).toMatch(/^,Test Case,UC1: Customer books a service the owner published,,,,,1,"Scenario:/);
+    expect(lines[1]).toMatch(/^,Test Case,UC1: Customer books a service the owner published,,,,UC1; smoke,1,"Scenario:/);
 
     // Step rows carry only Test Step / Step Action / Step Expected.
     const stepRow = lines.find(l => /^,,,1,/.test(l));
@@ -104,6 +104,49 @@ test.describe('QA Pipeline Demo', () => {
 
     // No em dashes — Excel renders them as mojibake in its default encoding.
     expect(csv).not.toContain('—');
+  });
+
+  test('should generate a Reqnroll feature file from the test cases', async ({ page }, testInfo) => {
+    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
+    await page.getByRole('button', { name: 'Generate the feature file' }).click();
+
+    await expect(page.locator('.stepper li').nth(3)).toHaveClass(/active/);
+    await expect(page.locator('.stepper li').nth(2)).toHaveClass(/done/);
+
+    const download = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: /Booking\.feature/ }).click(),
+    ]).then(([d]) => d);
+    expect(download.suggestedFilename()).toBe('Booking.feature');
+
+    const featurePath = path.join(os.tmpdir(), `pw-${testInfo.workerIndex}-Booking.feature`);
+    await download.saveAs(featurePath);
+    const feature = fs.readFileSync(featurePath, 'utf8');
+    const lines = feature.split('\n');
+
+    // Header: provenance comment, feature tag, name, description from Purpose + Actors.
+    expect(lines[0]).toMatch(/^# Generated from UseCaseFlow_Booking\.md/);
+    expect(lines[1]).toBe('@booking');
+    expect(lines[2]).toBe('Feature: Booking');
+    expect(lines[4]).toMatch(/^How an owner and their customers use Ruku Bookings end to end.*disagree\.$/);
+    expect(lines[5]).toBe('Actors: Owner, Customer, Guest');
+
+    // One tagged scenario per use case.
+    expect(lines.filter(l => l.startsWith('Scenario: UC')).length).toBe(5);
+    const uc1 = lines.indexOf('Scenario: UC1: Customer books a service the owner published');
+    expect(lines[uc1 - 1]).toBe('@UC1 @smoke');
+    expect(lines[uc1 + 1]).toMatch(/^\tGiven the owner has launched Website Audit/);
+    expect(lines[uc1 + 2]).toBe('\tWhen the customer opens Schedule Manager');
+    expect(feature).toContain('@UC4 @regression');
+    expect(feature).toContain('\tThen "Schedule Added Successfully!" is shown');
+
+    // Steps are tab-indented; nothing leaks the markdown arrows or emphasis.
+    expect(lines.filter(l => /^\s*(Given|When|Then) /.test(l)).every(l => l.startsWith('\t'))).toBe(true);
+    expect(feature).not.toMatch(/→|\*\*/);
+
+    await page.getByRole('button', { name: 'Back to the test cases' }).click();
+    await expect(page.locator('.case')).toHaveCount(5);
   });
 
   test('should reject a file with no use cases', async ({ page }) => {
