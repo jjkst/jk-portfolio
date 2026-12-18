@@ -587,7 +587,10 @@ export class QaPipelineComponent {
 
     for (const f of screen.fields) {
       const name = `${this.pascal(f.label)}Field`;
-      locator(name, `_page.GetByLabel(${this.cs(f.label)})`, f.source);
+      // A datepicker's calendar popup carries the field's label too, so match the input by role.
+      locator(name, f.type === 'date'
+        ? `_page.GetByRole(AriaRole.Textbox, new() { Name = ${this.cs(f.label)}, Exact = true })`
+        : `_page.GetByLabel(${this.cs(f.label)})`, f.source);
       method(`Task Fill${this.pascal(f.label)}(string value)`, [
         `await ${name}.FillAsync(value);`,
         ...(f.type === 'date' ? [`await ${name}.BlurAsync();   // the datepicker validates on blur`] : [])
@@ -662,7 +665,6 @@ export class QaPipelineComponent {
       '// Generated from ruku-bookings.ui.json, extracted from the Ruku Bookings source.',
       'using Microsoft.Playwright;',
       'using PlaywrightReqnRollCSharp.Support;',
-      'using static Microsoft.Playwright.Assertions;',
       '',
       `namespace ${PAGES_NAMESPACE};`,
       '',
@@ -677,9 +679,23 @@ export class QaPipelineComponent {
       ...messages.map((m, i) => `        ${this.cs(m)}${i < messages.length - 1 ? ',' : ''}`),
       '    ];',
       '',
-      '    public async Task ExpectMessage(string message)',
+      '    public async Task ExpectMessage(string message, int timeoutMs = 5000)',
       '    {',
-      '        await Expect(Toast.Filter(new() { HasText = message })).ToBeVisibleAsync();',
+      '        // Toasts close on their own, so collect every one that appears while waiting:',
+      '        // a failure then says what the person actually saw.',
+      '        var seen = new List<string>();',
+      '        var clock = System.Diagnostics.Stopwatch.StartNew();',
+      '        while (clock.ElapsedMilliseconds < timeoutMs)',
+      '        {',
+      '            foreach (var text in await Toast.AllInnerTextsAsync())',
+      '            {',
+      '                var shown = text.Trim();',
+      '                if (shown.Contains(message)) return;',
+      '                if (shown.Length > 0 && !seen.Contains(shown)) seen.Add(shown);',
+      '            }',
+      '            await Task.Delay(100);',
+      '        }',
+      '        throw new PlaywrightException($"Expected the message \\"{message}\\". Shown instead: [{string.Join(" | ", seen)}]");',
       '    }',
       '}',
       ''

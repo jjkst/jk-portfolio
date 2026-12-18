@@ -200,7 +200,8 @@ test.describe('QA Pipeline Demo', () => {
     const code = page.locator('.steps-preview');
     await expect(code).toContainText('public class ScheduleManagerPage(PlaywrightContext context) : BasePage(context)');
     await expect(code).toContainText('// components/schedule-manager/schedule-manager.component.html:55');
-    await expect(code).toContainText('private ILocator ChooseADateField => _page.GetByLabel("Choose a date");');
+    await expect(code).toContainText('private ILocator ChooseADateField => _page.GetByRole(AriaRole.Textbox, new() { Name = "Choose a date", Exact = true });');
+    await expect(code).toContainText('private ILocator ContactNameField => _page.GetByLabel("Contact Name");');
     await expect(code).toContainText('public async Task PickService(string option)');
     await expect(code).toContainText('public async Task ClickAddSchedule()');
     await expect(code).toContainText('public async Task DeleteCard(string cardText)');
@@ -214,6 +215,7 @@ test.describe('QA Pipeline Demo', () => {
     await page.getByRole('tab', { name: 'NotificationsPage.cs' }).click();
     await expect(code).toContainText('"Schedule Added Successfully!"');
     await expect(code).toContainText('"Availability Dates collide with existing availability."');
+    await expect(code).toContainText('Shown instead:');
 
     // Nothing is dropped silently.
     await page.locator('.skipped summary').click();
