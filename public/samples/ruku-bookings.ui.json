@@ -1,0 +1,434 @@
+{
+  "app": "ruku-bookings",
+  "extractedFrom": "ruku-features/projects/ruku-bookings/src/lib",
+  "generated": "2026-12-18",
+  "toast": {
+    "css": "mat-snack-bar-container",
+    "source": "base/base.component.ts (MatSnackBar)"
+  },
+  "screens": [
+    {
+      "name": "Login",
+      "title": "Login",
+      "open": {
+        "route": "/login"
+      },
+      "fields": [
+        {
+          "label": "Email",
+          "control": "email",
+          "type": "text",
+          "source": "pages/login/login.component.html:29"
+        },
+        {
+          "label": "Password",
+          "control": "uid",
+          "type": "text",
+          "source": "pages/login/login.component.html:36"
+        },
+        {
+          "label": "Display Name",
+          "control": "displayName",
+          "type": "text",
+          "source": "pages/login/login.component.html:52"
+        }
+      ],
+      "optionGrids": [],
+      "buttons": [
+        {
+          "text": "Sign In",
+          "source": "pages/login/login.component.html:42"
+        },
+        {
+          "text": "Create Account",
+          "source": "pages/login/login.component.html:71"
+        }
+      ],
+      "links": [
+        {
+          "text": "Register",
+          "source": "pages/login/login.component.html:80"
+        },
+        {
+          "text": "Sign In",
+          "source": "pages/login/login.component.html:83"
+        }
+      ],
+      "cardList": null,
+      "messages": [],
+      "skipped": []
+    },
+    {
+      "name": "ServiceManager",
+      "title": "Service Manager",
+      "open": {
+        "tab": "Service Manager",
+        "route": "/features/service-manager",
+        "source": "pages/feature/feature.component.html:3"
+      },
+      "fields": [
+        {
+          "label": "Title",
+          "control": "title",
+          "type": "text",
+          "source": "components/service-manager/service-manager.component.html:36"
+        },
+        {
+          "label": "Choose an image to represent your service",
+          "control": "fileName",
+          "type": "text",
+          "source": "components/service-manager/service-manager.component.html:50"
+        },
+        {
+          "label": "Description",
+          "control": "description",
+          "type": "text",
+          "source": "components/service-manager/service-manager.component.html:68"
+        },
+        {
+          "label": "Plan Name",
+          "control": "name",
+          "type": "text",
+          "source": "components/service-manager/service-manager.component.html:131"
+        },
+        {
+          "label": "Initial Setup Fee",
+          "control": "initialSetupFee",
+          "type": "text",
+          "source": "components/service-manager/service-manager.component.html:140"
+        },
+        {
+          "label": "Monthly Subscription",
+          "control": "monthlySubscription",
+          "type": "text",
+          "source": "components/service-manager/service-manager.component.html:148"
+        }
+      ],
+      "optionGrids": [],
+      "buttons": [
+        {
+          "text": "Add Feature",
+          "source": "components/service-manager/service-manager.component.html:107"
+        },
+        {
+          "text": "Add Plan Feature",
+          "source": "components/service-manager/service-manager.component.html:182"
+        },
+        {
+          "text": "Remove Plan",
+          "source": "components/service-manager/service-manager.component.html:191"
+        },
+        {
+          "text": "Add Pricing Plan",
+          "source": "components/service-manager/service-manager.component.html:201"
+        },
+        {
+          "text": "Add Service",
+          "source": "components/service-manager/service-manager.component.html:213 (text set at components/service-manager/service-manager.component.ts:41)"
+        },
+        {
+          "text": "Update Service",
+          "source": "components/service-manager/service-manager.component.html:213 (text set at components/service-manager/service-manager.component.ts:275)"
+        }
+      ],
+      "links": [],
+      "cardList": {
+        "actions": [
+          "Edit",
+          "Delete"
+        ],
+        "source": "components/service-manager/service-manager.component.html:6"
+      },
+      "messages": [
+        {
+          "text": "Image upload failed — service will be saved without image.",
+          "source": "components/service-manager/service-manager.component.ts:122"
+        },
+        {
+          "text": "Please fill in all required fields correctly.",
+          "source": "components/service-manager/service-manager.component.ts:145"
+        },
+        {
+          "text": "Service Added/Updated Successfully!",
+          "source": "components/service-manager/service-manager.component.ts:163"
+        },
+        {
+          "text": "A service with this name already exists.",
+          "source": "components/service-manager/service-manager.component.ts:167"
+        },
+        {
+          "text": "Error Adding Service",
+          "source": "components/service-manager/service-manager.component.ts:169"
+        },
+        {
+          "text": "Error loading existing services",
+          "source": "components/service-manager/service-manager.component.ts:240"
+        },
+        {
+          "text": "Service loaded for editing. Update the details and click \"Update Service\".",
+          "source": "components/service-manager/service-manager.component.ts:271"
+        },
+        {
+          "text": "Service deleted successfully!",
+          "source": "components/service-manager/service-manager.component.ts:284"
+        },
+        {
+          "text": "Error deleting services",
+          "source": "components/service-manager/service-manager.component.ts:287"
+        },
+        {
+          "text": "Error deleting service",
+          "source": "components/service-manager/service-manager.component.ts:291"
+        }
+      ],
+      "skipped": [
+        {
+          "what": "field \"Feature {{ i + 1 }}\"",
+          "why": "label is built at runtime (one per list item)",
+          "source": "components/service-manager/service-manager.component.html:90"
+        },
+        {
+          "what": "field \"Feature {{ fi + 1 }}\"",
+          "why": "label is built at runtime (one per list item)",
+          "source": "components/service-manager/service-manager.component.html:165"
+        }
+      ]
+    },
+    {
+      "name": "AvailabilityManager",
+      "title": "Availability Manager",
+      "open": {
+        "tab": "Availability Manager",
+        "route": "/features/availability-manager",
+        "source": "pages/feature/feature.component.html:4"
+      },
+      "fields": [
+        {
+          "label": "Start Date",
+          "control": "StartDate",
+          "type": "date",
+          "source": "components/availability-manager/availability-manager.component.html:39"
+        },
+        {
+          "label": "End Date",
+          "control": "EndDate",
+          "type": "date",
+          "source": "components/availability-manager/availability-manager.component.html:58"
+        }
+      ],
+      "optionGrids": [
+        {
+          "label": "Services",
+          "css": ".services-grid",
+          "source": "components/availability-manager/availability-manager.component.html:77"
+        },
+        {
+          "label": "Timeslots",
+          "css": ".timeslot-grid",
+          "source": "components/availability-manager/availability-manager.component.html:95"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "Add Availability",
+          "source": "components/availability-manager/availability-manager.component.html:113 (text set at components/availability-manager/availability-manager.component.ts:34)"
+        },
+        {
+          "text": "Update Availability",
+          "source": "components/availability-manager/availability-manager.component.html:113 (text set at components/availability-manager/availability-manager.component.ts:236)"
+        }
+      ],
+      "links": [],
+      "cardList": {
+        "actions": [
+          "Edit",
+          "Delete"
+        ],
+        "source": "components/availability-manager/availability-manager.component.html:6"
+      },
+      "messages": [
+        {
+          "text": "End date must be after start date",
+          "source": "components/availability-manager/availability-manager.component.ts:142"
+        },
+        {
+          "text": "Please fill in all required fields correctly.",
+          "source": "components/availability-manager/availability-manager.component.ts:152"
+        },
+        {
+          "text": "Availability Added/Updated Successfully!",
+          "source": "components/availability-manager/availability-manager.component.ts:175"
+        },
+        {
+          "text": "Availability Dates collide with existing availability.",
+          "source": "components/availability-manager/availability-manager.component.ts:179"
+        },
+        {
+          "text": "Error Adding Availability",
+          "source": "components/availability-manager/availability-manager.component.ts:181"
+        },
+        {
+          "text": "Error loading existing availabilities",
+          "source": "components/availability-manager/availability-manager.component.ts:211"
+        },
+        {
+          "text": "Availability loaded for editing. Update the details and click \"Update Availability\".",
+          "source": "components/availability-manager/availability-manager.component.ts:232"
+        },
+        {
+          "text": "Availability deleted successfully!",
+          "source": "components/availability-manager/availability-manager.component.ts:247"
+        },
+        {
+          "text": "Error deleting availability",
+          "source": "components/availability-manager/availability-manager.component.ts:250"
+        },
+        {
+          "text": "Error loading existing services",
+          "source": "components/availability-manager/availability-manager.component.ts:304"
+        }
+      ],
+      "skipped": [
+        {
+          "what": "button bound to {{ service.Title }}",
+          "why": "text comes from data, not code",
+          "source": "components/availability-manager/availability-manager.component.html:79"
+        },
+        {
+          "what": "button bound to {{ slot }}",
+          "why": "text comes from data, not code",
+          "source": "components/availability-manager/availability-manager.component.html:97"
+        }
+      ]
+    },
+    {
+      "name": "ScheduleManager",
+      "title": "Schedule Manager",
+      "open": {
+        "tab": "Schedule Manager",
+        "route": "/features/schedule-manager",
+        "source": "pages/feature/feature.component.html:5"
+      },
+      "fields": [
+        {
+          "label": "Contact Name",
+          "control": "ContactName",
+          "type": "text",
+          "source": "components/schedule-manager/schedule-manager.component.html:40"
+        },
+        {
+          "label": "Choose a date",
+          "control": "SelectedDate",
+          "type": "date",
+          "source": "components/schedule-manager/schedule-manager.component.html:55"
+        },
+        {
+          "label": "Note (Optional)",
+          "control": "Note",
+          "type": "text",
+          "source": "components/schedule-manager/schedule-manager.component.html:113"
+        }
+      ],
+      "optionGrids": [
+        {
+          "label": "Services",
+          "css": ".services-grid",
+          "source": "components/schedule-manager/schedule-manager.component.html:76"
+        },
+        {
+          "label": "Timeslots",
+          "css": ".timeslot-grid",
+          "source": "components/schedule-manager/schedule-manager.component.html:94"
+        }
+      ],
+      "buttons": [
+        {
+          "text": "Add Schedule",
+          "source": "components/schedule-manager/schedule-manager.component.html:123 (text set at components/schedule-manager/schedule-manager.component.ts:37)"
+        },
+        {
+          "text": "Update Schedule",
+          "source": "components/schedule-manager/schedule-manager.component.html:123 (text set at components/schedule-manager/schedule-manager.component.ts:334)"
+        }
+      ],
+      "links": [],
+      "cardList": {
+        "actions": [
+          "Edit",
+          "Delete"
+        ],
+        "source": "components/schedule-manager/schedule-manager.component.html:6"
+      },
+      "messages": [
+        {
+          "text": "Error loading existing schedules",
+          "source": "components/schedule-manager/schedule-manager.component.ts:107"
+        },
+        {
+          "text": "Error loading existing availabilities",
+          "source": "components/schedule-manager/schedule-manager.component.ts:129"
+        },
+        {
+          "text": "Error loading available services for date",
+          "source": "components/schedule-manager/schedule-manager.component.ts:157"
+        },
+        {
+          "text": "Please fill in all required fields correctly.",
+          "source": "components/schedule-manager/schedule-manager.component.ts:247"
+        },
+        {
+          "text": "Schedule Added Successfully!",
+          "source": "components/schedule-manager/schedule-manager.component.ts:271"
+        },
+        {
+          "text": "Error Adding Schedule",
+          "source": "components/schedule-manager/schedule-manager.component.ts:273"
+        },
+        {
+          "text": "Schedule not found for update.",
+          "source": "components/schedule-manager/schedule-manager.component.ts:278"
+        },
+        {
+          "text": "Schedule Updated Successfully!",
+          "source": "components/schedule-manager/schedule-manager.component.ts:286"
+        },
+        {
+          "text": "Error Updating Schedule",
+          "source": "components/schedule-manager/schedule-manager.component.ts:288"
+        },
+        {
+          "text": "Error Adding/Updating Schedule",
+          "source": "components/schedule-manager/schedule-manager.component.ts:295"
+        },
+        {
+          "text": "Could not identify that schedule for editing.",
+          "source": "components/schedule-manager/schedule-manager.component.ts:310"
+        },
+        {
+          "text": "Schedule loaded for editing. Update the details and click \"Update Schedule\".",
+          "source": "components/schedule-manager/schedule-manager.component.ts:330"
+        },
+        {
+          "text": "Schedule deleted successfully!",
+          "source": "components/schedule-manager/schedule-manager.component.ts:345"
+        },
+        {
+          "text": "Error deleting schedule",
+          "source": "components/schedule-manager/schedule-manager.component.ts:348"
+        }
+      ],
+      "skipped": [
+        {
+          "what": "button bound to {{ service }}",
+          "why": "text comes from data, not code",
+          "source": "components/schedule-manager/schedule-manager.component.html:78"
+        },
+        {
+          "what": "button bound to {{ slot }}",
+          "why": "text comes from data, not code",
+          "source": "components/schedule-manager/schedule-manager.component.html:96"
+        }
+      ]
+    }
+  ]
+}

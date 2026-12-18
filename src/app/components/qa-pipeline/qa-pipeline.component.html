@@ -30,10 +30,15 @@
       <span class="step-label">Feature file</span>
       <span class="step-detail">Reqnroll .feature</span>
     </li>
-    <li [class.active]="stage() === 5">
+    <li [class.active]="stage() === 5" [class.done]="stage() > 5">
       <span class="step-num">5</span>
       <span class="step-label">Step definitions</span>
       <span class="step-detail">C# bindings + check</span>
+    </li>
+    <li [class.active]="stage() === 6">
+      <span class="step-num">6</span>
+      <span class="step-label">Page objects</span>
+      <span class="step-detail">From the app's source</span>
     </li>
   </ol>
 
@@ -240,7 +245,10 @@
         <pre class="doc-preview steps-preview"><code>{{ stepsCs() }}</code></pre>
 
         <div class="stage-actions">
-          <button class="cta-button" (click)="downloadSteps()">
+          <button class="cta-button" (click)="generatePageObjects()" [disabled]="loadingPages()">
+            {{ loadingPages() ? 'Reading the source…' : 'Generate the page objects' }}
+          </button>
+          <button class="cta-button cta-outline" (click)="downloadSteps()">
             <span class="material-icons">download</span>
             {{ stepsFile() }}
           </button>
@@ -248,10 +256,64 @@
           <button class="link-button" (click)="reset()">Run it again</button>
         </div>
 
+        @if (parseError()) {
+          <p class="error">{{ parseError() }}</p>
+        }
+
         <p class="stage-footnote">
           Each body throws <code>PendingStepException</code> for now, so Reqnroll reports the
-          scenarios as pending rather than passing. Next in the full pipeline: page objects
-          generated from the source fill those bodies in.
+          scenarios as pending rather than passing until the page objects are wired in.
+        </p>
+      </div>
+    }
+
+    <!-- ── Stage 6 ─────────────────────────────────────── -->
+    @if (stage() === 6) {
+      <div class="stage">
+        <h3>6 &middot; Page objects, generated from the app's source</h3>
+        <p class="stage-note">
+          A script reads the Angular templates and components of <code>ruku-bookings</code> and
+          records every labelled field, option grid, button, card action and toast message. Each
+          screen becomes a page object in the <code>PlaywrightReqnRollCSharp</code> layout, and
+          <strong>every locator cites the template line it came from</strong>.
+        </p>
+
+        <div class="doc-meta">
+          <span class="chip">{{ pageObjects().length }} page objects</span>
+          <span class="chip">{{ locatorCount() }} locators, each cited</span>
+          <span class="chip chip-warn">{{ skippedUi().length }} left out, with reasons</span>
+        </div>
+
+        <div class="file-tabs" role="tablist" aria-label="Generated page objects">
+          @for (p of pageObjects(); track p.name; let i = $index) {
+            <button class="file-tab" role="tab" [class.active]="selectedPage() === i"
+                    [attr.aria-selected]="selectedPage() === i" (click)="selectPage(i)">{{ p.name }}</button>
+          }
+        </div>
+
+        <pre class="doc-preview steps-preview"><code>{{ currentPage()?.code }}</code></pre>
+
+        <details class="skipped">
+          <summary>What the extractor left out, and why</summary>
+          <ul>
+            @for (k of skippedUi(); track k.source + k.what) {
+              <li><strong>{{ k.screen }}</strong>: {{ k.what }} &mdash; {{ k.why }} <code>{{ k.source }}</code></li>
+            }
+          </ul>
+        </details>
+
+        <div class="stage-actions">
+          <button class="cta-button" (click)="downloadPage()">
+            <span class="material-icons">download</span>
+            {{ currentPage()?.name }}
+          </button>
+          <button class="link-button" (click)="backToSteps()">Back to the step definitions</button>
+          <button class="link-button" (click)="reset()">Run it again</button>
+        </div>
+
+        <p class="stage-footnote">
+          Next in the full pipeline: the step bodies call these page objects, and the tests run
+          against the app &mdash; a failure is diagnosed, fixed and rerun.
         </p>
       </div>
     }

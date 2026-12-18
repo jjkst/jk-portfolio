@@ -41,7 +41,7 @@
 // ── Stepper ──────────────────────────────────────────────
 .stepper {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 12px;
   list-style: none;
   padding: 0;
@@ -393,4 +393,43 @@
 
 .steps-preview {
   max-height: 480px;
+}
+
+.file-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.file-tab {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: 600 0.8rem ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+}
+
+.file-tab.active {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background: var(--color-primary-50);
+}
+
+.skipped {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.skipped summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.skipped li {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
 }

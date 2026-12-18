@@ -47,9 +47,41 @@ interface StepBinding {
   useCases: string[];
 }
 
+/** The UI map scripts/extract-ui-map.mjs builds from the Ruku Bookings source. */
+interface UiItem { text: string; source: string; }
+interface UiField { label: string; control: string; type: string; source: string; }
+interface UiGrid { label: string; css: string; source: string; }
+interface UiScreen {
+  name: string;
+  title: string;
+  open: { tab?: string; route: string; source?: string } | null;
+  fields: UiField[];
+  optionGrids: UiGrid[];
+  buttons: UiItem[];
+  links: UiItem[];
+  cardList: { actions: string[]; source: string } | null;
+  messages: UiItem[];
+  skipped: { what: string; why: string; source: string }[];
+}
+interface UiMap {
+  app: string;
+  extractedFrom: string;
+  toast: { css: string; source: string };
+  screens: UiScreen[];
+}
+
+interface PageObjectFile {
+  name: string;
+  code: string;
+  locators: number;
+}
+
 const MONTHS = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
 /** Matches PlaywrightReqnRollCSharp, so the generated file drops into that framework. */
 const STEPS_NAMESPACE = 'PlaywrightReqnRollCSharp.Steps';
+
+const PAGES_NAMESPACE = 'PlaywrightReqnRollCSharp.PageObjects.Booking';
+const SAMPLE_UI_MAP = '/samples/ruku-bookings.ui.json';
 
 const SAMPLE_DOC = '/samples/UseCaseFlow_Booking.md';
 const DOC_NAME = 'UseCaseFlow_Booking.md';
@@ -62,7 +94,7 @@ const CSV_NAME = 'TestCases_Booking.csv';
   styleUrl: './qa-pipeline.component.scss'
 })
 export class QaPipelineComponent {
-  /** 1 = input, 2 = review gate, 3 = test cases, 4 = feature file, 5 = step definitions */
+  /** 1 input, 2 review gate, 3 test cases, 4 feature file, 5 step definitions, 6 page objects */
   readonly stage = signal(1);
   readonly mining = signal(false);
   readonly doc = signal('');
@@ -72,6 +104,9 @@ export class QaPipelineComponent {
   readonly featureName = signal('');
   readonly featureDescription = signal<string[]>([]);
   readonly actorRoles = signal<string[]>([]);
+  readonly uiMap = signal<UiMap | null>(null);
+  readonly loadingPages = signal(false);
+  readonly selectedPage = signal(0);
 
   readonly csv = computed(() => this.toCsv(this.testCases()));
   readonly feature = computed(() => this.toFeature(this.testCases()));
@@ -83,6 +118,16 @@ export class QaPipelineComponent {
   readonly stepsClass = computed(() => this.featureFile().replace(/\.feature$/, 'Steps'));
   readonly stepsFile = computed(() => `${this.stepsClass()}.cs`);
   readonly stepsCs = computed(() => this.toStepsCs(this.bindings()));
+
+  readonly pageObjects = computed(() => {
+    const map = this.uiMap();
+    return map ? this.toPageObjects(map) : [];
+  });
+  readonly currentPage = computed<PageObjectFile | null>(() => this.pageObjects()[this.selectedPage()] ?? null);
+  readonly locatorCount = computed(() => this.pageObjects().reduce((n, p) => n + p.locators, 0));
+  readonly skippedUi = computed(() =>
+    (this.uiMap()?.screens ?? []).flatMap(s => s.skipped.map(k => ({ ...k, screen: s.name })))
+  );
 
   // Review-gate counts, read from the document itself so the chips can't drift from it.
   readonly docName = DOC_NAME;
@@ -182,6 +227,38 @@ export class QaPipelineComponent {
     this.download(this.stepsCs(), this.stepsFile(), 'text/plain');
   }
 
+  // ── Step 5 → 6 ───────────────────────────────────────────
+  async generatePageObjects(): Promise<void> {
+    if (!this.isBrowser || this.loadingPages() || this.testCases().length === 0) return;
+
+    this.loadingPages.set(true);
+    this.parseError.set('');
+    try {
+      const response = await fetch(SAMPLE_UI_MAP);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      this.uiMap.set(await response.json());
+      this.selectedPage.set(0);
+      this.stage.set(6);
+    } catch {
+      this.parseError.set('Could not load the UI map extracted from the source. Refresh and try again.');
+    } finally {
+      this.loadingPages.set(false);
+    }
+  }
+
+  backToSteps(): void {
+    this.stage.set(5);
+  }
+
+  selectPage(index: number): void {
+    this.selectedPage.set(index);
+  }
+
+  downloadPage(): void {
+    const page = this.currentPage();
+    if (page) this.download(page.code, page.name, 'text/plain');
+  }
+
   reset(): void {
     this.stage.set(1);
     this.doc.set('');
@@ -191,6 +268,8 @@ export class QaPipelineComponent {
     this.featureName.set('');
     this.featureDescription.set([]);
     this.actorRoles.set([]);
+    this.uiMap.set(null);
+    this.selectedPage.set(0);
   }
 
   // ── Parsing ──────────────────────────────────────────────
@@ -480,6 +559,137 @@ export class QaPipelineComponent {
 
     out.push('}', '');
     return out.join('\n');
+  }
+
+  // ── Page objects (C#, PlaywrightReqnRollCSharp layout) ───
+  private toPageObjects(map: UiMap): PageObjectFile[] {
+    return [...map.screens.map(s => this.toPageObject(s)), this.toNotificationsPage(map)];
+  }
+
+  private toPageObject(screen: UiScreen): PageObjectFile {
+    const cls = `${screen.name}Page`;
+    const locators: string[] = [];
+    const methods: string[] = [];
+    const usesHooks = !!screen.open && !screen.open.tab;
+
+    const locator = (name: string, expr: string, source: string) =>
+      locators.push(`    // ${source}`, `    private ILocator ${name} => ${expr};`);
+    const method = (signature: string, body: string[]) =>
+      methods.push(`    public async ${signature}`, '    {', ...body.map(l => `        ${l}`), '    }', '');
+
+    if (screen.open?.tab) {
+      const tab = `${this.pascal(screen.open.tab)}Tab`;
+      locator(tab, `_page.GetByRole(AriaRole.Button, new() { Name = ${this.cs(screen.open.tab)}, Exact = true })`, screen.open.source ?? '');
+      method('Task Open()', [`await ${tab}.ClickAsync();`]);
+    } else if (screen.open) {
+      method('Task Open()', [`await _page.GotoAsync(new Uri(new Uri(Hooks.Url), ${this.cs(screen.open.route.replace(/^\//, ''))}).ToString());`]);
+    }
+
+    for (const f of screen.fields) {
+      const name = `${this.pascal(f.label)}Field`;
+      locator(name, `_page.GetByLabel(${this.cs(f.label)})`, f.source);
+      method(`Task Fill${this.pascal(f.label)}(string value)`, [
+        `await ${name}.FillAsync(value);`,
+        ...(f.type === 'date' ? [`await ${name}.BlurAsync();   // the datepicker validates on blur`] : [])
+      ]);
+    }
+
+    for (const g of screen.optionGrids) {
+      const plural = this.pascal(g.label);
+      const single = plural.replace(/s$/, '');
+      locator(`${plural}Options`, `_page.Locator(${this.cs(`${g.css} button`)})`, g.source);
+      method(`Task Pick${single}(string option)`, [
+        `await ${plural}Options.Filter(new() { HasText = option }).ClickAsync();`
+      ]);
+      method(`Task<List<string>> Get${single}Options()`, [
+        `var options = await ${plural}Options.AllInnerTextsAsync();`,
+        'return [.. options.Select(o => o.Trim())];'
+      ]);
+    }
+
+    for (const b of screen.buttons) {
+      const name = `${this.pascal(b.text)}Button`;
+      locator(name, `_page.GetByRole(AriaRole.Button, new() { Name = ${this.cs(b.text)}, Exact = true })`, b.source);
+      method(`Task Click${this.pascal(b.text)}()`, [`await ${name}.ClickAsync();`]);
+    }
+
+    for (const l of screen.links) {
+      const name = `${this.pascal(l.text)}Link`;
+      // An <a> with (click) and no href has no link role, so match it by its exact text.
+      locator(name, `_page.GetByText(${this.cs(l.text)}, new() { Exact = true })`, `${l.source} (no href, so matched by text)`);
+      method(`Task Click${this.pascal(l.text)}Link()`, [`await ${name}.ClickAsync();`]);
+    }
+
+    if (screen.cardList) {
+      locator('Cards', '_page.Locator("app-horizontal-card-list mat-card")', screen.cardList.source);
+      method('Task<List<string>> GetCardTexts()', [
+        'var cards = await Cards.AllInnerTextsAsync();',
+        'return [.. cards];'
+      ]);
+      for (const action of screen.cardList.actions) {
+        method(`Task ${action}Card(string cardText)`, [
+          ...(action === 'Delete' ? ['SetupDialogHandler();   // Delete asks for confirmation'] : []),
+          `await Cards.Filter(new() { HasText = cardText }).GetByRole(AriaRole.Button, new() { Name = ${this.cs(action)} }).ClickAsync();`
+        ]);
+      }
+    }
+
+    const code = [
+      `// Generated from ruku-bookings.ui.json, extracted from the Ruku Bookings source.`,
+      '// Each locator cites the template line it came from; regenerate rather than edit by hand.',
+      'using Microsoft.Playwright;',
+      ...(usesHooks ? ['using PlaywrightReqnRollCSharp.Steps;'] : []),
+      'using PlaywrightReqnRollCSharp.Support;',
+      '',
+      `namespace ${PAGES_NAMESPACE};`,
+      '',
+      `public class ${cls}(PlaywrightContext context) : BasePage(context)`,
+      '{',
+      ...locators,
+      '',
+      ...methods.slice(0, -1),
+      '}',
+      ''
+    ].join('\n');
+
+    return { name: `${cls}.cs`, code, locators: locators.length / 2 };
+  }
+
+  /** Toasts are shared by every screen, so they get one page object listing every message the source can show. */
+  private toNotificationsPage(map: UiMap): PageObjectFile {
+    const messages = [...new Set(map.screens.flatMap(s => s.messages.map(m => m.text)))];
+    const code = [
+      '// Generated from ruku-bookings.ui.json, extracted from the Ruku Bookings source.',
+      'using Microsoft.Playwright;',
+      'using PlaywrightReqnRollCSharp.Support;',
+      'using static Microsoft.Playwright.Assertions;',
+      '',
+      `namespace ${PAGES_NAMESPACE};`,
+      '',
+      'public class NotificationsPage(PlaywrightContext context) : BasePage(context)',
+      '{',
+      `    // ${map.toast.source}`,
+      `    private ILocator Toast => _page.Locator(${this.cs(map.toast.css)});`,
+      '',
+      '    /** Every message the components pass to showToast(), so a step can only expect one that exists. */',
+      '    public static readonly IReadOnlyList<string> KnownMessages =',
+      '    [',
+      ...messages.map((m, i) => `        ${this.cs(m)}${i < messages.length - 1 ? ',' : ''}`),
+      '    ];',
+      '',
+      '    public async Task ExpectMessage(string message)',
+      '    {',
+      '        await Expect(Toast.Filter(new() { HasText = message })).ToBeVisibleAsync();',
+      '    }',
+      '}',
+      ''
+    ].join('\n');
+    return { name: 'NotificationsPage.cs', code, locators: 1 };
+  }
+
+  /** A C# string literal. */
+  private cs(text: string): string {
+    return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
   }
 
   private escapeRegex(text: string): string {

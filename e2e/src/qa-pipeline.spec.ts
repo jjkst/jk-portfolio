@@ -15,7 +15,7 @@ test.describe('QA Pipeline Demo', () => {
 
   test('should start on stage 1 with the sample inputs', async ({ page }) => {
     const stepper = page.locator('.stepper li');
-    await expect(stepper).toHaveCount(5);
+    await expect(stepper).toHaveCount(6);
     await expect(stepper.nth(0)).toHaveClass(/active/);
     await expect(page.locator('.input-card')).toHaveCount(2);
   });
@@ -180,6 +180,45 @@ test.describe('QA Pipeline Demo', () => {
     expect(new Set(methods).size).toBe(methods.length);
     await expect(page.locator('.doc-meta')).toContainText(`${methods.length} step definitions`);
     expect(cs.match(/throw new PendingStepException\(\);/g)!.length).toBe(methods.length);
+  });
+
+  test('should generate page objects from the extracted source map', async ({ page }) => {
+    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
+    await page.getByRole('button', { name: 'Generate the feature file' }).click();
+    await page.getByRole('button', { name: 'Generate the step definitions' }).click();
+    await page.getByRole('button', { name: 'Generate the page objects' }).click();
+
+    await expect(page.locator('.stepper li').nth(5)).toHaveClass(/active/);
+    await expect(page.locator('.file-tab')).toHaveText([
+      'LoginPage.cs', 'ServiceManagerPage.cs', 'AvailabilityManagerPage.cs', 'ScheduleManagerPage.cs', 'NotificationsPage.cs'
+    ]);
+    await expect(page.locator('.doc-meta')).toContainText('5 page objects');
+
+    // Schedule Manager: opened by its feature tab; fields, grids, buttons and cards cite their source line.
+    await page.getByRole('tab', { name: 'ScheduleManagerPage.cs' }).click();
+    const code = page.locator('.steps-preview');
+    await expect(code).toContainText('public class ScheduleManagerPage(PlaywrightContext context) : BasePage(context)');
+    await expect(code).toContainText('// components/schedule-manager/schedule-manager.component.html:55');
+    await expect(code).toContainText('private ILocator ChooseADateField => _page.GetByLabel("Choose a date");');
+    await expect(code).toContainText('public async Task PickService(string option)');
+    await expect(code).toContainText('public async Task ClickAddSchedule()');
+    await expect(code).toContainText('public async Task DeleteCard(string cardText)');
+
+    // Login: opened by route, and its Register link is matched by text (no href, no link role).
+    await page.getByRole('tab', { name: 'LoginPage.cs' }).click();
+    await expect(code).toContainText('new Uri(new Uri(Hooks.Url), "login")');
+    await expect(code).toContainText('_page.GetByText("Register", new() { Exact = true })');
+
+    // Toast messages come from the components' showToast() calls.
+    await page.getByRole('tab', { name: 'NotificationsPage.cs' }).click();
+    await expect(code).toContainText('"Schedule Added Successfully!"');
+    await expect(code).toContainText('"Availability Dates collide with existing availability."');
+
+    // Nothing is dropped silently.
+    await page.locator('.skipped summary').click();
+    await expect(page.locator('.skipped li')).toHaveCount(6);
+    await expect(page.locator('.skipped')).toContainText('label is built at runtime');
   });
 
   test('should reject a file with no use cases', async ({ page }) => {
