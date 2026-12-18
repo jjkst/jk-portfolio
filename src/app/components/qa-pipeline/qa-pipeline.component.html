@@ -28,17 +28,27 @@
     <li [class.active]="stage() === 4" [class.done]="stage() > 4">
       <span class="step-num">4</span>
       <span class="step-label">Feature file</span>
-      <span class="step-detail">Reqnroll .feature</span>
+      <span class="step-detail">Gherkin .feature</span>
     </li>
     <li [class.active]="stage() === 5" [class.done]="stage() > 5">
       <span class="step-num">5</span>
       <span class="step-label">Step definitions</span>
-      <span class="step-detail">C# bindings + check</span>
+      <span class="step-detail">TypeScript bindings + check</span>
     </li>
-    <li [class.active]="stage() === 6">
+    <li [class.active]="stage() === 6" [class.done]="stage() > 6">
       <span class="step-num">6</span>
-      <span class="step-label">Page objects</span>
-      <span class="step-detail">From the app's source</span>
+      <span class="step-label">Page objects + wiring</span>
+      <span class="step-detail">Steps now call them</span>
+    </li>
+    <li [class.active]="stage() === 7" [class.done]="stage() > 7">
+      <span class="step-num">7</span>
+      <span class="step-label">Run and fix</span>
+      <span class="step-detail">Against the real app</span>
+    </li>
+    <li [class.active]="stage() === 8">
+      <span class="step-num">8</span>
+      <span class="step-label">Review and merge</span>
+      <span class="step-detail">Human gate</span>
     </li>
   </ol>
 
@@ -198,21 +208,29 @@
     <!-- ── Stage 4 ─────────────────────────────────────── -->
     @if (stage() === 4) {
       <div class="stage">
-        <h3>4 &middot; A Reqnroll feature file, generated from the test cases</h3>
+        <h3>4 &middot; Gherkin feature files: UI journeys and API checks</h3>
         <p class="stage-note">
-          <code>{{ featureFile() }}</code> &mdash; one scenario per test case, tagged with its use case
+          <code>{{ featureFile() }}</code> &mdash; one UI journey per test case, tagged with its use case
           and depth (<code>&#64;smoke</code> / <code>&#64;regression</code>) so a run can be filtered the
-          same way the test plan is. Quoted messages and values stay quoted, so they bind as step
-          parameters.
+          same way the test plan is. <code>{{ apiFeatureFile() }}</code> &mdash; one scenario per
+          <strong>API check</strong> in the use-case flow. Quoted messages and values stay quoted, so
+          they bind as step parameters.
         </p>
 
-        <pre class="doc-preview feature-preview"><code>{{ feature() }}</code></pre>
+        <div class="file-tabs" role="tablist" aria-label="Feature files">
+          @for (f of featureFiles(); track f.name; let i = $index) {
+            <button class="file-tab" role="tab" [class.active]="selectedFeatureFile() === i"
+                    [attr.aria-selected]="selectedFeatureFile() === i" (click)="selectFeatureFile(i)">{{ f.name }}</button>
+          }
+        </div>
+
+        <pre class="doc-preview feature-preview"><code>{{ currentFeatureFile()?.code }}</code></pre>
 
         <div class="stage-actions">
           <button class="cta-button" (click)="generateSteps()">Generate the step definitions</button>
           <button class="cta-button cta-outline" (click)="downloadFeature()">
             <span class="material-icons">download</span>
-            {{ featureFile() }}
+            {{ currentFeatureFile()?.name }}
           </button>
           <button class="link-button" (click)="backToTestCases()">Back to the test cases</button>
           <button class="link-button" (click)="reset()">Run it again</button>
@@ -226,23 +244,32 @@
       <div class="stage">
         <h3>5 &middot; Step definitions, with every step checked to bind</h3>
         <p class="stage-note">
-          <code>{{ stepsFile() }}</code> &mdash; one Reqnroll binding per distinct step. Quoted messages,
+          Each suite in the language of what it tests: <code>{{ stepsFile() }}</code> &mdash; playwright-bdd
+          steps in TypeScript, like the Angular app the journeys drive; <code>{{ apiStepsFile() }}</code>
+          &mdash; Reqnroll steps in C#, like the API the checks call. Quoted messages,
           times, dates and the acting role become parameters, so
           <em>the customer opens Schedule Manager</em> and <em>the owner opens Schedule Manager</em>
           share one method. The check runs every feature step against every binding.
         </p>
 
         <div class="doc-meta">
-          <span class="chip">{{ bindingCheck().steps }} feature steps</span>
-          <span class="chip">{{ bindingCheck().bindings }} step definitions</span>
-          @if (bindingCheck().ok) {
+          <span class="chip">UI: {{ bindingCheck().steps }} steps &middot; {{ bindingCheck().bindings }} definitions</span>
+          <span class="chip">API: {{ apiBindingCheck().steps }} steps &middot; {{ apiBindingCheck().bindings }} definitions</span>
+          @if (bindingCheck().ok && apiBindingCheck().ok) {
             <span class="chip chip-ok">every step binds exactly once</span>
           } @else {
-            <span class="chip chip-warn">{{ bindingCheck().unbound }} unbound &middot; {{ bindingCheck().ambiguous }} ambiguous</span>
+            <span class="chip chip-warn">{{ bindingCheck().unbound + apiBindingCheck().unbound }} unbound &middot; {{ bindingCheck().ambiguous + apiBindingCheck().ambiguous }} ambiguous</span>
           }
         </div>
 
-        <pre class="doc-preview steps-preview"><code>{{ stepsCs() }}</code></pre>
+        <div class="file-tabs" role="tablist" aria-label="Step definition files">
+          @for (f of stepFiles(); track f.name; let i = $index) {
+            <button class="file-tab" role="tab" [class.active]="selectedStepsFile() === i"
+                    [attr.aria-selected]="selectedStepsFile() === i" (click)="selectStepsFile(i)">{{ f.name }}</button>
+          }
+        </div>
+
+        <pre class="doc-preview steps-preview"><code>{{ currentStepsFile()?.code }}</code></pre>
 
         <div class="stage-actions">
           <button class="cta-button" (click)="generatePageObjects()" [disabled]="loadingPages()">
@@ -250,7 +277,7 @@
           </button>
           <button class="cta-button cta-outline" (click)="downloadSteps()">
             <span class="material-icons">download</span>
-            {{ stepsFile() }}
+            {{ currentStepsFile()?.name }}
           </button>
           <button class="link-button" (click)="backToFeature()">Back to the feature file</button>
           <button class="link-button" (click)="reset()">Run it again</button>
@@ -261,8 +288,9 @@
         }
 
         <p class="stage-footnote">
-          Each body throws <code>PendingStepException</code> for now, so Reqnroll reports the
-          scenarios as pending rather than passing until the page objects are wired in.
+          Bodies stay pending for now (<code>$test.fixme(…)</code> in TypeScript,
+          <code>PendingStepException</code> in C#), so neither suite reports a pass until step 6 wires
+          them to the page objects and the API client.
         </p>
       </div>
     }
@@ -270,22 +298,35 @@
     <!-- ── Stage 6 ─────────────────────────────────────── -->
     @if (stage() === 6) {
       <div class="stage">
-        <h3>6 &middot; Page objects, generated from the app's source</h3>
+        <h3>6 &middot; Page objects and an API client from the source, and the step definitions wired to them</h3>
         <p class="stage-note">
           A script reads the Angular templates and components of <code>ruku-bookings</code> and
           records every labelled field, option grid, button, card action and toast message. Each
-          screen becomes a page object in the <code>PlaywrightReqnRollCSharp</code> layout, and
+          screen becomes a page object for the <code>ruku-bookings-e2e</code> suite, and
           <strong>every locator cites the template line it came from</strong>.
+        </p>
+        <p class="stage-note">
+          In the same pass, step 5's <code>{{ stepsFile() }}</code> is updated: each step body that
+          matches what the page objects offer now calls them. A step that doesn't match stays pending
+          with the reason, because a wiring guessed wrong can pass without checking anything.
         </p>
 
         <div class="doc-meta">
-          <span class="chip">{{ pageObjects().length }} page objects</span>
+          <span class="chip">{{ pageObjectCount() }} page objects</span>
           <span class="chip">{{ locatorCount() }} locators, each cited</span>
+          <span class="chip chip-ok">{{ wiredCount() }} of {{ bindings().length }} step bodies wired</span>
+          <span class="chip chip-warn">{{ personCount() }} need a person</span>
+          <span class="chip">API client: {{ apiClientCount() }} endpoints, each cited</span>
+          <span class="chip chip-ok">{{ apiWiredCount() }} of {{ apiBindings().length }} API step bodies wired</span>
+          <span class="chip chip-warn">{{ apiPersonCount() }} API steps need a person</span>
+          @if (requiredGaps().length) {
+            <span class="chip chip-p1">{{ requiredGaps().length }} required {{ requiredGaps().length === 1 ? 'field' : 'fields' }} never filled</span>
+          }
           <span class="chip chip-warn">{{ skippedUi().length }} left out, with reasons</span>
         </div>
 
         <div class="file-tabs" role="tablist" aria-label="Generated page objects">
-          @for (p of pageObjects(); track p.name; let i = $index) {
+          @for (p of generatedFiles(); track p.name; let i = $index) {
             <button class="file-tab" role="tab" [class.active]="selectedPage() === i"
                     [attr.aria-selected]="selectedPage() === i" (click)="selectPage(i)">{{ p.name }}</button>
           }
@@ -293,7 +334,35 @@
 
         <pre class="doc-preview steps-preview"><code>{{ currentPage()?.code }}</code></pre>
 
+        @if (requiredGaps().length) {
+          <div class="gaps" role="alert">
+            <strong>Caught before running:</strong> the flow submits a form with a required field still empty.
+            Add the missing step to the use-case flow and re-upload it.
+            <ul>
+              @for (g of requiredGaps(); track g.useCase + g.button) {
+                <li>{{ g.useCase }}: <em>{{ g.button }}</em> is clicked, but {{ g.fields.join(', ') }} is never filled</li>
+              }
+            </ul>
+          </div>
+        }
+
         <details class="skipped">
+          <summary>Step bodies left for a person, and why</summary>
+          <ul>
+            @for (w of wiring(); track w.binding.method) {
+              @if (w.status !== 'wired') {
+                <li><strong>{{ w.binding.keyword }}</strong> {{ w.binding.examples[0] }} &mdash; {{ w.reason }}</li>
+              }
+            }
+            @for (w of apiWiring(); track w.binding.method) {
+              @if (w.status !== 'wired') {
+                <li><strong>API {{ w.binding.keyword }}</strong> {{ w.binding.examples[0] }} &mdash; {{ w.reason }}</li>
+              }
+            }
+          </ul>
+        </details>
+
+        <details class="skipped skipped-ui">
           <summary>What the extractor left out, and why</summary>
           <ul>
             @for (k of skippedUi(); track k.source + k.what) {
@@ -303,20 +372,156 @@
         </details>
 
         <div class="stage-actions">
-          <button class="cta-button" (click)="downloadPage()">
+          <button class="cta-button" (click)="showRunReport()" [disabled]="loadingRun()">
+            {{ loadingRun() ? 'Loading the run…' : 'See it run against the app' }}
+          </button>
+          <button class="cta-button cta-outline" (click)="downloadPage()">
             <span class="material-icons">download</span>
             {{ currentPage()?.name }}
           </button>
           <button class="link-button" (click)="backToSteps()">Back to the step definitions</button>
           <button class="link-button" (click)="reset()">Run it again</button>
         </div>
-
-        <p class="stage-footnote">
-          Next in the full pipeline: the step bodies call these page objects, and the tests run
-          against the app &mdash; a failure is diagnosed, fixed and rerun.
-        </p>
       </div>
     }
 
+    <!-- ── Stage 7 ─────────────────────────────────────── -->
+    @if (stage() === 7 && runReport(); as report) {
+      <div class="stage">
+        <h3>7 &middot; Run it against the real app, and fix what breaks</h3>
+        <p class="stage-note">
+          Two suites ran against {{ report.target }}: the UI journeys in TypeScript and the API checks
+          in C#. In each, step 6 wired most step bodies and a person wrote the rest. Every failure was
+          diagnosed before anything changed: a test bug is fixed in the test, a
+          <strong>generator bug is fixed in the generator and regenerated</strong>, a gap in the
+          <strong>use-case flow is fixed in the flow</strong>, and an app bug is confirmed and reported.
+        </p>
+        <p class="recorded">
+          <span class="material-icons" aria-hidden="true">history</span>
+          Recorded run, {{ report.recordedOn }}. A browser can't run the test suites, so this is the
+          real runs' log, not a simulation.
+        </p>
+
+        <div class="doc-meta">
+          @for (s of report.suites; track s.name) {
+            <span class="chip" [class.chip-warn]="s.results.length !== suitePasses(s)" [class.chip-ok]="s.results.length === suitePasses(s)">
+              {{ s.name }}: {{ suitePasses(s) }} of {{ s.results.length }} pass
+            </span>
+          }
+          <span class="chip">{{ report.bindingPatternsChanged }} of {{ report.bindingPatterns }} generated patterns changed</span>
+        </div>
+
+        <h4 class="sub">What each run caught</h4>
+        <div class="table-scroll">
+          <table class="report">
+            <thead><tr><th>Run</th><th>Failure</th><th>Diagnosis</th><th>Fixed in</th></tr></thead>
+            <tbody>
+              @for (r of report.runs; track $index) {
+                <tr>
+                  <td>{{ r.run }}</td>
+                  <td>{{ r.failure }}</td>
+                  <td>{{ r.diagnosis }}</td>
+                  <td><span class="kind" [attr.data-kind]="r.kind">{{ r.kind }}</span> {{ r.fixedIn }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <h4 class="sub">What it found in the app</h4>
+        <ul class="findings">
+          @for (f of report.findings; track $index) {
+            <li [attr.data-status]="f.status">
+              <strong>{{ f.useCase }} &middot; {{ f.title }}</strong>
+              <span>{{ f.finding }}</span>
+              <em>{{ f.outcome }}</em>
+            </li>
+          }
+        </ul>
+
+        @for (s of report.suites; track s.name) {
+          <h4 class="sub">{{ s.name }} &middot; <span class="suite-meta">{{ s.language }} &middot; {{ s.stepBodies.generated }} bodies generated, {{ s.stepBodies.byPerson }} by a person &middot; {{ s.consecutiveRuns }} runs</span></h4>
+          <ul class="results">
+            @for (r of s.results; track $index) {
+              <li [attr.data-status]="r.status">
+                <span class="material-icons" aria-hidden="true">{{ r.status === 'pass' ? 'check_circle' : 'cancel' }}</span>
+                <span><strong>{{ r.useCase }}</strong> {{ r.title }}
+                  @if (r.reason) { <small>&mdash; {{ r.reason }}</small> }
+                  @if (r.note) { <small>&mdash; {{ r.note }}</small> }
+                </span>
+                <span class="visually-hidden">{{ r.status === 'pass' ? 'passes' : 'fails' }}</span>
+              </li>
+            }
+          </ul>
+          <p class="stage-footnote">Reproduce it in <code>{{ s.repo }}</code>: <code>{{ s.command }}</code></p>
+        }
+
+        <div class="stage-actions">
+          <button class="cta-button" (click)="openMergeGate()">Send it for review</button>
+          <button class="link-button" (click)="backToPageObjects()">Back to the page objects</button>
+          <button class="link-button" (click)="reset()">Run it again</button>
+        </div>
+
+      </div>
+    }
+
+    <!-- ── Stage 8 ─────────────────────────────────────── -->
+    @if (stage() === 8) {
+      <div class="stage">
+        <h3>8 &middot; A person reviews it, and it merges only when every check holds</h3>
+        <p class="stage-note">
+          The last gate is a human one, but it can't be talked past: approving the review does not
+          override a failing check.
+        </p>
+
+        <ul class="checks">
+          @for (c of mergeChecks(); track c.label) {
+            <li [class.ok]="c.ok">
+              <span class="material-icons" aria-hidden="true">{{ c.ok ? 'check_circle' : 'radio_button_unchecked' }}</span>
+              <span>{{ c.label }} <small>{{ c.detail }}</small></span>
+              <span class="visually-hidden">{{ c.ok ? 'met' : 'not met' }}</span>
+            </li>
+          }
+        </ul>
+
+        <label class="approve">
+          <input type="checkbox" [checked]="reviewed()" (change)="toggleReviewed($event)" />
+          I've reviewed the generated and wired code
+        </label>
+
+        <div class="merge-status" [class.ready]="mergeReady()" role="status">
+          @if (mergeReady()) {
+            Ready to merge.
+          } @else {
+            Merge blocked until every check above holds.
+            @if (failing().length) {
+              {{ failingUseCases().join(' and ') }} fail on real app findings &mdash; open until they're fixed or decided.
+            }
+          }
+        </div>
+
+        <div class="stage-actions">
+          <button class="cta-button" (click)="merge()" [disabled]="!mergeReady()">Merge</button>
+          <button class="link-button" (click)="backToRun()">Back to the run</button>
+          <button class="link-button" (click)="reset()">Run it again</button>
+        </div>
+      </div>
+    }
+
+  </div>
+
+  <!-- What just happened, and what to do next -->
+  <div class="toasts" role="status" aria-live="polite">
+    @for (t of toasts(); track t.id) {
+      <div class="toast" [attr.data-kind]="t.kind">
+        <div>
+          <strong>{{ t.title }}</strong>
+          <p>{{ t.text }}</p>
+        </div>
+        <button class="toast-close" (click)="dismissToast(t.id)" aria-label="Dismiss">
+          <span class="material-icons" aria-hidden="true">close</span>
+        </button>
+      </div>
+    }
   </div>
 </section>

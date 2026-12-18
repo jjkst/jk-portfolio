@@ -20,8 +20,9 @@ test cases.
 | Open conflicts | 2 |
 
 > **Read the Documents vs. Implementation and Open Questions sections before using this
-> document.** Each use case's numbered **Main flow** becomes one test case: write every step
-> as `Actor does something → what they see`. Anything tagged `(inferred — …)` has not been verified against an artifact.
+> document.** Each use case's numbered **Main flow** becomes one UI journey: write every step
+> as `Actor does something → what they see`. Its **API checks** become API scenarios, written
+> the same way: `Actor does something → what the API answers`, using the words in **Terms**. Anything tagged `(inferred — …)` has not been verified against an artifact.
 > This document is the review gate: a wrong rule costs minutes here and days downstream.
 
 ## Actors
@@ -31,6 +32,18 @@ test cases.
 | **Owner** | Runs the business; publishes services and opening hours | `Admin` / `Owner` | Signs in at `/login` |
 | **Customer** | Books appointments | `Subscriber` | Registers at `/login` |
 | **Guest** | Anyone not signed in | — | Sent to `/login` from any booking screen |
+
+## Terms
+
+What the use cases call things, and what the code and API call them.
+
+| In this document | In the code | API |
+|---|---|---|
+| **booking** | `Schedule` | `/api/schedules` |
+| **window** | `Availability` | `/api/availabilities` |
+| **slots** | `Timeslots` | `/api/availabilities/timeslots` |
+| **service** | `Service` | `/api/services` |
+| **account** | `User` | `/api/users` |
 
 ## The Big Picture
 
@@ -66,8 +79,12 @@ flowchart LR
 1. Customer opens Schedule Manager → only dates from 10 to 20 Jan can be picked.
 2. Customer picks 15 Jan → only Website Audit is offered.
 3. Customer picks Website Audit → only 9 AM and 10 AM are offered.
-4. Customer picks 9 AM, adds a note and clicks *Add Schedule* → "Schedule Added Successfully!" is shown and the booking appears in their list.
+4. Customer enters their name, picks 9 AM, adds a note and clicks *Add Schedule* → "Schedule Added Successfully!" is shown and the booking appears in their list.
 5. Owner opens Schedule Manager → the booking is listed for 15 Jan at 9 AM.
+
+**API checks**
+1. Guest lists the bookings → the response is 401.
+2. Customer books Website Audit on 15 Jan at 9 AM → the response is 201.
 
 ```mermaid
 sequenceDiagram
@@ -112,6 +129,9 @@ sequenceDiagram
 2. Customer picks 10 AM instead of 9 AM and clicks *Update Schedule* → "Schedule Updated Successfully!" is shown and the booking shows 10 AM.
 3. Owner opens Schedule Manager → exactly one booking is listed for 15 Jan, now at 10 AM.
 
+**API checks**
+1. Customer moves their booking to 10 AM → the response is 200.
+
 **Rules**
 
 | # | Rule | Source |
@@ -132,6 +152,10 @@ sequenceDiagram
 2. Owner opens Schedule Manager → the booking is no longer listed.
 3. Customer picks 15 Jan and Website Audit → 9 AM is offered again.
 
+**API checks**
+1. Customer cancels their booking → the response is 204.
+2. Customer cancels their booking, then asks for the Website Audit slots on 15 Jan → 9 AM is offered again.
+
 **Rules**
 
 | # | Rule | Source |
@@ -150,6 +174,11 @@ sequenceDiagram
 1. Alice books 9 AM on 15 Jan for Website Audit → "Schedule Added Successfully!" is shown.
 2. Bob opens Schedule Manager → Alice's booking is not in his list.
 3. Bob picks 15 Jan and Website Audit → only 10 AM is offered.
+
+**API checks**
+1. Alice books Website Audit on 15 Jan at 9 AM, then Bob asks for the Website Audit slots on 15 Jan → only 10 AM is offered.
+2. Alice books Website Audit on 15 Jan at 9 AM, then Bob books Website Audit on 15 Jan at 9 AM → the response is 409 SLOT_TAKEN.
+3. Alice books Website Audit on 15 Jan at 9 AM, then Bob lists the bookings → Alice's booking is not listed.
 
 **Alternate flow:** Bob submits 9 AM from a stale page → rejected as already taken.
 
@@ -187,6 +216,10 @@ sequenceDiagram
 **Main flow**
 1. Owner adds a Website Audit window from 18 to 25 Jan → "Availability Dates collide with existing availability." is shown.
 2. Owner checks the availability list → only the 10–20 Jan window is listed.
+
+**API checks**
+1. Owner adds a Website Audit window from 18 to 25 Jan at 9 AM → the response is 409 DUPLICATE_AVAILABILITY.
+2. Customer adds a Website Audit window from 21 to 22 Jan at 9 AM → the response is 403.
 
 ```mermaid
 flowchart TD

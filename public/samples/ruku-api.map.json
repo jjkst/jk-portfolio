@@ -1,0 +1,678 @@
+{
+  "app": "RukuServiceApi",
+  "extractedFrom": "RukuApiService/RukuServiceApi",
+  "generated": "2026-12-18",
+  "controllers": [
+    {
+      "name": "Auth",
+      "route": "api/auth",
+      "entity": null,
+      "auth": null,
+      "endpoints": [
+        {
+          "verb": "POST",
+          "route": "login",
+          "method": "Login",
+          "body": "LoginRequest",
+          "auth": "anonymous",
+          "source": "Controllers/AuthController.cs:28",
+          "bodyFields": [
+            "Email",
+            "Uid"
+          ]
+        },
+        {
+          "verb": "POST",
+          "route": "register",
+          "method": "Register",
+          "body": "CreateUserRequest",
+          "auth": "anonymous",
+          "source": "Controllers/AuthController.cs:85",
+          "bodyFields": [
+            "Email",
+            "Uid",
+            "DisplayName",
+            "EmailVerified",
+            "Provider"
+          ]
+        },
+        {
+          "verb": "POST",
+          "route": "google",
+          "method": "GoogleLogin",
+          "body": "GoogleLoginRequest",
+          "auth": "anonymous",
+          "source": "Controllers/AuthController.cs:140",
+          "bodyFields": [
+            "Credential"
+          ]
+        },
+        {
+          "verb": "POST",
+          "route": "github",
+          "method": "GitHubLogin",
+          "body": "GitHubLoginRequest",
+          "auth": "anonymous",
+          "source": "Controllers/AuthController.cs:194",
+          "bodyFields": [
+            "Code"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "fields": [],
+      "source": "Controllers/AuthController.cs:14"
+    },
+    {
+      "name": "Availabilities",
+      "route": "api/availabilities",
+      "entity": "Availability",
+      "auth": "AuthenticatedUser",
+      "endpoints": [
+        {
+          "verb": "GET",
+          "route": "dates",
+          "method": "GetAvailableDates",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/AvailabilitiesController.cs:25",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "services",
+          "method": "GetAvailableServices",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/AvailabilitiesController.cs:62",
+          "bodyFields": []
+        },
+        {
+          "verb": "POST",
+          "route": "timeslots",
+          "method": "GetTimeSlots",
+          "body": "TimeslotRequest",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/AvailabilitiesController.cs:94",
+          "bodyFields": [
+            "Date",
+            "Services"
+          ]
+        },
+        {
+          "verb": "POST",
+          "route": "",
+          "method": "Create",
+          "body": "Availability",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/AvailabilitiesController.cs:165",
+          "bodyFields": [
+            "Id",
+            "StartDate",
+            "EndDate",
+            "Services",
+            "Timeslots"
+          ]
+        },
+        {
+          "verb": "PUT",
+          "route": "{id}",
+          "method": "Update",
+          "body": "Availability",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/AvailabilitiesController.cs:176",
+          "bodyFields": [
+            "Id",
+            "StartDate",
+            "EndDate",
+            "Services",
+            "Timeslots"
+          ]
+        },
+        {
+          "verb": "GET",
+          "route": "",
+          "method": "GetAll",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:20",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "{id}",
+          "method": "GetById",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:51",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        },
+        {
+          "verb": "DELETE",
+          "route": "{id}",
+          "method": "Delete",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:134",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [
+        "DUPLICATE_AVAILABILITY"
+      ],
+      "fields": [
+        {
+          "name": "Id",
+          "type": "int",
+          "source": "Models/Availability.cs:10"
+        },
+        {
+          "name": "StartDate",
+          "type": "DateTime",
+          "source": "Models/Availability.cs:13"
+        },
+        {
+          "name": "EndDate",
+          "type": "DateTime",
+          "source": "Models/Availability.cs:16"
+        },
+        {
+          "name": "Services",
+          "type": "List<string>",
+          "source": "Models/Availability.cs:19"
+        },
+        {
+          "name": "Timeslots",
+          "type": "List<string>",
+          "source": "Models/Availability.cs:22"
+        }
+      ],
+      "source": "Controllers/AvailabilitiesController.cs:18"
+    },
+    {
+      "name": "Email",
+      "route": "api/email",
+      "entity": null,
+      "auth": null,
+      "endpoints": [
+        {
+          "verb": "POST",
+          "route": "send",
+          "method": "SendEmail",
+          "body": "Contact",
+          "auth": "anonymous",
+          "source": "Controllers/EmailController.cs:14",
+          "bodyFields": [
+            "FirstName",
+            "LastName",
+            "Email",
+            "PhoneNumber",
+            "Questions"
+          ]
+        },
+        {
+          "verb": "GET",
+          "route": "settings",
+          "method": "GetEmailSettings",
+          "body": null,
+          "auth": "AdminOnly",
+          "source": "Controllers/EmailController.cs:45",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [],
+      "fields": [],
+      "source": "Controllers/EmailController.cs:12"
+    },
+    {
+      "name": "Monitoring",
+      "route": "api/monitoring",
+      "entity": null,
+      "auth": "AdminOnly",
+      "endpoints": [
+        {
+          "verb": "GET",
+          "route": "system-info",
+          "method": "GetSystemInfo",
+          "body": null,
+          "auth": "AdminOnly",
+          "source": "Controllers/MonitoringController.cs:20",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "performance",
+          "method": "GetPerformanceMetrics",
+          "body": null,
+          "auth": "AdminOnly",
+          "source": "Controllers/MonitoringController.cs:68",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "logs",
+          "method": "GetRecentLogs",
+          "body": null,
+          "auth": "AdminOnly",
+          "source": "Controllers/MonitoringController.cs:111",
+          "bodyFields": []
+        },
+        {
+          "verb": "POST",
+          "route": "gc",
+          "method": "ForceGarbageCollection",
+          "body": null,
+          "auth": "AdminOnly",
+          "source": "Controllers/MonitoringController.cs:148",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [],
+      "fields": [],
+      "source": "Controllers/MonitoringController.cs:11"
+    },
+    {
+      "name": "Schedules",
+      "route": "api/schedules",
+      "entity": "Schedule",
+      "auth": "AuthenticatedUser",
+      "endpoints": [
+        {
+          "verb": "GET",
+          "route": "",
+          "method": "GetAll",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/SchedulesController.cs:23",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "{id}",
+          "method": "GetById",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/SchedulesController.cs:47",
+          "bodyFields": []
+        },
+        {
+          "verb": "POST",
+          "route": "",
+          "method": "Create",
+          "body": "Schedule",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/SchedulesController.cs:59",
+          "bodyFields": [
+            "Id",
+            "ContactName",
+            "SelectedDate",
+            "Services",
+            "Timeslots",
+            "Note",
+            "Uid"
+          ]
+        },
+        {
+          "verb": "PUT",
+          "route": "{id}",
+          "method": "Update",
+          "body": "Schedule",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/SchedulesController.cs:73",
+          "bodyFields": [
+            "Id",
+            "ContactName",
+            "SelectedDate",
+            "Services",
+            "Timeslots",
+            "Note",
+            "Uid"
+          ]
+        },
+        {
+          "verb": "DELETE",
+          "route": "{id}",
+          "method": "Delete",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/SchedulesController.cs:100",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [
+        "SLOT_TAKEN"
+      ],
+      "fields": [
+        {
+          "name": "Id",
+          "type": "int",
+          "source": "Models/Schedule.cs:9"
+        },
+        {
+          "name": "ContactName",
+          "type": "string",
+          "source": "Models/Schedule.cs:12"
+        },
+        {
+          "name": "SelectedDate",
+          "type": "DateTime",
+          "source": "Models/Schedule.cs:15"
+        },
+        {
+          "name": "Services",
+          "type": "List<string>",
+          "source": "Models/Schedule.cs:18"
+        },
+        {
+          "name": "Timeslots",
+          "type": "List<string>",
+          "source": "Models/Schedule.cs:21"
+        },
+        {
+          "name": "Note",
+          "type": "string?",
+          "source": "Models/Schedule.cs:23"
+        },
+        {
+          "name": "Uid",
+          "type": "string?",
+          "source": "Models/Schedule.cs:25"
+        }
+      ],
+      "source": "Controllers/SchedulesController.cs:11"
+    },
+    {
+      "name": "Services",
+      "route": "api/services",
+      "entity": "Service",
+      "auth": "AuthenticatedUser",
+      "endpoints": [
+        {
+          "verb": "POST",
+          "route": "create",
+          "method": "CreateService",
+          "body": "CreateServiceRequest",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/ServicesController.cs:17",
+          "bodyFields": [
+            "Title",
+            "FileName",
+            "Description",
+            "Features",
+            "PricingPlans"
+          ]
+        },
+        {
+          "verb": "PUT",
+          "route": "update/{id}",
+          "method": "UpdateService",
+          "body": "UpdateServiceRequest",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/ServicesController.cs:69",
+          "bodyFields": [
+            "Title",
+            "FileName",
+            "Description",
+            "Features",
+            "PricingPlans"
+          ]
+        },
+        {
+          "verb": "GET",
+          "route": "",
+          "method": "GetAll",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:20",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "{id}",
+          "method": "GetById",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:51",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        },
+        {
+          "verb": "POST",
+          "route": "",
+          "method": "Create",
+          "body": "Service",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:77",
+          "inheritedFrom": "BaseController",
+          "bodyFields": [
+            "Id",
+            "Title",
+            "FileName",
+            "Description",
+            "Features",
+            "PricingPlans"
+          ]
+        },
+        {
+          "verb": "PUT",
+          "route": "{id}",
+          "method": "Update",
+          "body": "Service",
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:101",
+          "inheritedFrom": "BaseController",
+          "bodyFields": [
+            "Id",
+            "Title",
+            "FileName",
+            "Description",
+            "Features",
+            "PricingPlans"
+          ]
+        },
+        {
+          "verb": "DELETE",
+          "route": "{id}",
+          "method": "Delete",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/BaseController.cs:134",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [
+        "DUPLICATE_SERVICE_TITLE",
+        "DUPLICATE_SERVICE_DESCRIPTION"
+      ],
+      "fields": [
+        {
+          "name": "Id",
+          "type": "int",
+          "source": "Models/Service.cs:16"
+        },
+        {
+          "name": "Title",
+          "type": "string",
+          "source": "Models/Service.cs:19"
+        },
+        {
+          "name": "FileName",
+          "type": "string?",
+          "source": "Models/Service.cs:21"
+        },
+        {
+          "name": "Description",
+          "type": "string",
+          "source": "Models/Service.cs:24"
+        },
+        {
+          "name": "Features",
+          "type": "List<string>",
+          "source": "Models/Service.cs:26"
+        },
+        {
+          "name": "PricingPlans",
+          "type": "List<PricingPlan>",
+          "source": "Models/Service.cs:28"
+        }
+      ],
+      "source": "Controllers/ServicesController.cs:10"
+    },
+    {
+      "name": "UploadImage",
+      "route": "api/uploadimage",
+      "entity": null,
+      "auth": "AuthenticatedUser",
+      "endpoints": [
+        {
+          "verb": "POST",
+          "route": "",
+          "method": "UploadImage",
+          "body": null,
+          "auth": "AuthenticatedUser",
+          "source": "Controllers/UploadImageController.cs:33",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "files/{fileName}",
+          "method": "GetFile",
+          "body": null,
+          "auth": "anonymous",
+          "source": "Controllers/UploadImageController.cs:67",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [],
+      "fields": [],
+      "source": "Controllers/UploadImageController.cs:12"
+    },
+    {
+      "name": "Users",
+      "route": "api/users",
+      "entity": "User",
+      "auth": "Authenticated",
+      "endpoints": [
+        {
+          "verb": "PUT",
+          "route": "{id}/role",
+          "method": "UpdateUserRole",
+          "body": "string",
+          "auth": "AdminOnly",
+          "source": "Controllers/UsersController.cs:16",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "",
+          "method": "GetAll",
+          "body": null,
+          "auth": "Authenticated",
+          "source": "Controllers/BaseController.cs:20",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        },
+        {
+          "verb": "GET",
+          "route": "{id}",
+          "method": "GetById",
+          "body": null,
+          "auth": "Authenticated",
+          "source": "Controllers/BaseController.cs:51",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        },
+        {
+          "verb": "POST",
+          "route": "",
+          "method": "Create",
+          "body": "User",
+          "auth": "Authenticated",
+          "source": "Controllers/BaseController.cs:77",
+          "inheritedFrom": "BaseController",
+          "bodyFields": [
+            "Id",
+            "DisplayName",
+            "Email",
+            "EmailVerified",
+            "Uid",
+            "Role",
+            "Provider"
+          ]
+        },
+        {
+          "verb": "PUT",
+          "route": "{id}",
+          "method": "Update",
+          "body": "User",
+          "auth": "Authenticated",
+          "source": "Controllers/BaseController.cs:101",
+          "inheritedFrom": "BaseController",
+          "bodyFields": [
+            "Id",
+            "DisplayName",
+            "Email",
+            "EmailVerified",
+            "Uid",
+            "Role",
+            "Provider"
+          ]
+        },
+        {
+          "verb": "DELETE",
+          "route": "{id}",
+          "method": "Delete",
+          "body": null,
+          "auth": "Authenticated",
+          "source": "Controllers/BaseController.cs:134",
+          "inheritedFrom": "BaseController",
+          "bodyFields": []
+        }
+      ],
+      "conflicts": [],
+      "fields": [
+        {
+          "name": "Id",
+          "type": "int",
+          "source": "Models/User.cs:8"
+        },
+        {
+          "name": "DisplayName",
+          "type": "string",
+          "source": "Models/User.cs:9"
+        },
+        {
+          "name": "Email",
+          "type": "string",
+          "source": "Models/User.cs:10"
+        },
+        {
+          "name": "EmailVerified",
+          "type": "bool",
+          "source": "Models/User.cs:11"
+        },
+        {
+          "name": "Uid",
+          "type": "string",
+          "source": "Models/User.cs:12"
+        },
+        {
+          "name": "Role",
+          "type": "UserRole",
+          "source": "Models/User.cs:14"
+        },
+        {
+          "name": "Provider",
+          "type": "ProviderList",
+          "source": "Models/User.cs:15"
+        }
+      ],
+      "source": "Controllers/UsersController.cs:10"
+    }
+  ]
+}

@@ -18,18 +18,21 @@
           "label": "Email",
           "control": "email",
           "type": "text",
+          "required": true,
           "source": "pages/login/login.component.html:29"
         },
         {
           "label": "Password",
           "control": "uid",
           "type": "text",
+          "required": true,
           "source": "pages/login/login.component.html:36"
         },
         {
           "label": "Display Name",
           "control": "displayName",
           "type": "text",
+          "required": true,
           "source": "pages/login/login.component.html:52"
         }
       ],
@@ -71,36 +74,42 @@
           "label": "Title",
           "control": "title",
           "type": "text",
+          "required": true,
           "source": "components/service-manager/service-manager.component.html:36"
         },
         {
           "label": "Choose an image to represent your service",
           "control": "fileName",
           "type": "text",
+          "required": false,
           "source": "components/service-manager/service-manager.component.html:50"
         },
         {
           "label": "Description",
           "control": "description",
           "type": "text",
+          "required": true,
           "source": "components/service-manager/service-manager.component.html:68"
         },
         {
           "label": "Plan Name",
           "control": "name",
           "type": "text",
+          "required": false,
           "source": "components/service-manager/service-manager.component.html:131"
         },
         {
           "label": "Initial Setup Fee",
           "control": "initialSetupFee",
           "type": "text",
+          "required": false,
           "source": "components/service-manager/service-manager.component.html:140"
         },
         {
           "label": "Monthly Subscription",
           "control": "monthlySubscription",
           "type": "text",
+          "required": false,
           "source": "components/service-manager/service-manager.component.html:148"
         }
       ],
@@ -207,12 +216,14 @@
           "label": "Start Date",
           "control": "StartDate",
           "type": "date",
+          "required": true,
           "source": "components/availability-manager/availability-manager.component.html:39"
         },
         {
           "label": "End Date",
           "control": "EndDate",
           "type": "date",
+          "required": true,
           "source": "components/availability-manager/availability-manager.component.html:58"
         }
       ],
@@ -235,7 +246,7 @@
         },
         {
           "text": "Update Availability",
-          "source": "components/availability-manager/availability-manager.component.html:113 (text set at components/availability-manager/availability-manager.component.ts:236)"
+          "source": "components/availability-manager/availability-manager.component.html:113 (text set at components/availability-manager/availability-manager.component.ts:239)"
         }
       ],
       "links": [],
@@ -260,32 +271,32 @@
           "source": "components/availability-manager/availability-manager.component.ts:175"
         },
         {
-          "text": "Availability Dates collide with existing availability.",
+          "text": "Error Adding Availability",
           "source": "components/availability-manager/availability-manager.component.ts:179"
         },
         {
-          "text": "Error Adding Availability",
-          "source": "components/availability-manager/availability-manager.component.ts:181"
+          "text": "Availability Dates collide with existing availability.",
+          "source": "components/availability-manager/availability-manager.component.ts:185"
         },
         {
           "text": "Error loading existing availabilities",
-          "source": "components/availability-manager/availability-manager.component.ts:211"
+          "source": "components/availability-manager/availability-manager.component.ts:214"
         },
         {
           "text": "Availability loaded for editing. Update the details and click \"Update Availability\".",
-          "source": "components/availability-manager/availability-manager.component.ts:232"
+          "source": "components/availability-manager/availability-manager.component.ts:235"
         },
         {
           "text": "Availability deleted successfully!",
-          "source": "components/availability-manager/availability-manager.component.ts:247"
-        },
-        {
-          "text": "Error deleting availability",
           "source": "components/availability-manager/availability-manager.component.ts:250"
         },
         {
+          "text": "Error deleting availability",
+          "source": "components/availability-manager/availability-manager.component.ts:253"
+        },
+        {
           "text": "Error loading existing services",
-          "source": "components/availability-manager/availability-manager.component.ts:304"
+          "source": "components/availability-manager/availability-manager.component.ts:307"
         }
       ],
       "skipped": [
@@ -314,18 +325,21 @@
           "label": "Contact Name",
           "control": "ContactName",
           "type": "text",
+          "required": true,
           "source": "components/schedule-manager/schedule-manager.component.html:40"
         },
         {
           "label": "Choose a date",
           "control": "SelectedDate",
           "type": "date",
+          "required": true,
           "source": "components/schedule-manager/schedule-manager.component.html:55"
         },
         {
           "label": "Note (Optional)",
           "control": "Note",
           "type": "text",
+          "required": false,
           "source": "components/schedule-manager/schedule-manager.component.html:113"
         }
       ],
@@ -348,7 +362,7 @@
         },
         {
           "text": "Update Schedule",
-          "source": "components/schedule-manager/schedule-manager.component.html:123 (text set at components/schedule-manager/schedule-manager.component.ts:334)"
+          "source": "components/schedule-manager/schedule-manager.component.html:123 (text set at components/schedule-manager/schedule-manager.component.ts:340)"
         }
       ],
       "links": [],
@@ -398,23 +412,23 @@
         },
         {
           "text": "Error Adding/Updating Schedule",
-          "source": "components/schedule-manager/schedule-manager.component.ts:295"
+          "source": "components/schedule-manager/schedule-manager.component.ts:300"
         },
         {
           "text": "Could not identify that schedule for editing.",
-          "source": "components/schedule-manager/schedule-manager.component.ts:310"
+          "source": "components/schedule-manager/schedule-manager.component.ts:316"
         },
         {
           "text": "Schedule loaded for editing. Update the details and click \"Update Schedule\".",
-          "source": "components/schedule-manager/schedule-manager.component.ts:330"
+          "source": "components/schedule-manager/schedule-manager.component.ts:336"
         },
         {
           "text": "Schedule deleted successfully!",
-          "source": "components/schedule-manager/schedule-manager.component.ts:345"
+          "source": "components/schedule-manager/schedule-manager.component.ts:351"
         },
         {
           "text": "Error deleting schedule",
-          "source": "components/schedule-manager/schedule-manager.component.ts:348"
+          "source": "components/schedule-manager/schedule-manager.component.ts:354"
         }
       ],
       "skipped": [

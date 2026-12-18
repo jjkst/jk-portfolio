@@ -1,0 +1,236 @@
+{
+  "recordedOn": "2026-12-18",
+  "target": "Ruku Bookings on its local stack: Angular app, RukuServiceApi and MariaDB",
+  "suites": [
+    {
+      "name": "UI journeys",
+      "language": "TypeScript · playwright-bdd",
+      "repo": "jk-portfolio-app/ruku-bookings-e2e",
+      "command": "npm test",
+      "stepBodies": {
+        "generated": 19,
+        "byPerson": 13
+      },
+      "consecutiveRuns": 8,
+      "results": [
+        {
+          "useCase": "UC1",
+          "title": "Customer books a service the owner published",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC2",
+          "title": "Customer reschedules",
+          "status": "fail",
+          "reason": "\"Error Adding/Updating Schedule\" instead of \"Schedule Updated Successfully!\""
+        },
+        {
+          "useCase": "UC3",
+          "title": "Customer cancels and the slot reopens",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC4",
+          "title": "Two customers want the same slot",
+          "status": "pass",
+          "note": "failed once in 8 runs: open flake"
+        },
+        {
+          "useCase": "UC5",
+          "title": "Owner opens an overlapping availability window",
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "name": "API checks",
+      "language": "C# · Reqnroll",
+      "repo": "RukuApiService/RukuServiceApi.AcceptanceTests",
+      "command": "dotnet test RukuServiceApi.AcceptanceTests --settings RukuServiceApi.AcceptanceTests/local.runsettings",
+      "stepBodies": {
+        "generated": 18,
+        "byPerson": 6
+      },
+      "consecutiveRuns": 3,
+      "results": [
+        {
+          "useCase": "UC1",
+          "title": "A guest lists the bookings → 401",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC1",
+          "title": "A customer books a slot → 201",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC2",
+          "title": "A customer moves their booking → 200",
+          "status": "fail",
+          "reason": "500: the reschedule bug, without the UI"
+        },
+        {
+          "useCase": "UC3",
+          "title": "A customer cancels their booking → 204",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC3",
+          "title": "After cancelling, the slot is offered again",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC4",
+          "title": "After Alice books 9 AM, Bob is offered only 10 AM",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC4",
+          "title": "Bob books Alice's slot → 409 SLOT_TAKEN",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC4",
+          "title": "Bob can't see Alice's booking",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC5",
+          "title": "An overlapping window → 409 DUPLICATE_AVAILABILITY",
+          "status": "pass"
+        },
+        {
+          "useCase": "UC5",
+          "title": "A customer adds a window → 403",
+          "status": "fail",
+          "reason": "201: any signed-in user can; the access matrix says owners only (open conflict)"
+        }
+      ]
+    }
+  ],
+  "bindingPatterns": 56,
+  "bindingPatternsChanged": 0,
+  "runs": [
+    {
+      "run": "1",
+      "failure": "Settings file rejected",
+      "diagnosis": "An XML comment contained \"--\"",
+      "fixedIn": "booking.runsettings",
+      "kind": "test"
+    },
+    {
+      "run": "1",
+      "failure": "Browser executable missing",
+      "diagnosis": "Playwright 1.56's Chromium wasn't installed on the machine",
+      "fixedIn": "Installed it",
+      "kind": "environment"
+    },
+    {
+      "run": "2",
+      "failure": "UC1: wrong pickable days, but only sometimes",
+      "diagnosis": "The calendar was read before the new month finished rendering",
+      "fixedIn": "Step wiring: read until the days settle",
+      "kind": "test"
+    },
+    {
+      "run": "3",
+      "failure": "\"Choose a date\" matched 2 elements",
+      "diagnosis": "Material labels the calendar popup with the field's label",
+      "fixedIn": "Generator (step 6): date fields located as a textbox by name",
+      "kind": "generator"
+    },
+    {
+      "run": "4",
+      "failure": "Failure said \"Shown instead: []\"",
+      "diagnosis": "Toasts close on their own before the check read them",
+      "fixedIn": "Generator (step 6): ExpectMessage collects every toast while it waits",
+      "kind": "generator"
+    },
+    {
+      "run": "10",
+      "failure": "UC1: Add Schedule stayed disabled",
+      "diagnosis": "The use-case flow never says the customer enters their name, and Contact Name is required. The hand wiring had filled it silently.",
+      "fixedIn": "Use-case flow (step 1): \"enters their name\" added; step 6 now flags a form submitted with a required field empty",
+      "kind": "flow"
+    },
+    {
+      "run": "11–12",
+      "failure": "UC1: wrong pickable days, but only sometimes",
+      "diagnosis": "The generated Open() clicked the tab without waiting for the screen to load its dates",
+      "fixedIn": "Generator (step 6): Open() waits for the screen's data",
+      "kind": "generator"
+    },
+    {
+      "run": "TS 3",
+      "failure": "UI · UC1: no pickable days, but only sometimes",
+      "diagnosis": "The calendar applies its date filter when it renders; opened before the screen's dates load, every day stays disabled",
+      "fixedIn": "Step written by a person: reopen the calendar until the days settle. Also reported as an app finding",
+      "kind": "test"
+    },
+    {
+      "run": "TS 6",
+      "failure": "UI · UC4 failed once",
+      "diagnosis": "Passed 8 of 8 when repeated on its own; not reproduced",
+      "fixedIn": "Open flake, tracked",
+      "kind": "test"
+    },
+    {
+      "run": "API 1",
+      "failure": "API · UC2 and UC5 fail on the first run",
+      "diagnosis": "UC2: the reschedule 500. UC5: any signed-in user can add a window, against the access matrix",
+      "fixedIn": "Reported as app findings",
+      "kind": "app"
+    },
+    {
+      "run": "2–17",
+      "failure": "UI · UC2, UC4, UC5 kept failing",
+      "diagnosis": "Confirmed in the API log: the app, not the tests",
+      "fixedIn": "Reported as app findings",
+      "kind": "app"
+    }
+  ],
+  "findings": [
+    {
+      "useCase": "UC2",
+      "title": "Reschedule",
+      "finding": "PUT /api/schedules/{id} returns 500: the form sends no Id, and the generic update copies 0 onto the tracked key.",
+      "outcome": "Open: fix written up for review, not applied",
+      "status": "open"
+    },
+    {
+      "useCase": "UC4",
+      "title": "Two customers, one slot",
+      "finding": "A slot someone had booked was still offered, and a second booking for it was accepted.",
+      "outcome": "Fixed and deployed: taken slots are hidden, and a second booking gets 409 SLOT_TAKEN",
+      "status": "fixed"
+    },
+    {
+      "useCase": "UC5",
+      "title": "Overlapping window",
+      "finding": "The API refused the overlap with 409, but the owner only saw \"Error Adding Availability\".",
+      "outcome": "Fixed and deployed: the owner is told the dates collide",
+      "status": "fixed"
+    },
+    {
+      "useCase": "UC5",
+      "title": "Who manages availability",
+      "finding": "Any signed-in user can add a window; the access matrix says owners only. The API check fails with 201 instead of 403.",
+      "outcome": "Open: a decision for the owner (conflict 2 in the use-case flow)",
+      "status": "open"
+    },
+    {
+      "useCase": "UC1",
+      "title": "Calendar opened too early",
+      "finding": "If the customer opens the calendar before the screen's dates load, every day shows disabled until it's reopened.",
+      "outcome": "Open: reported",
+      "status": "open"
+    },
+    {
+      "useCase": "UC1",
+      "title": "Invented dates",
+      "finding": "When no availability exists, the booking form offers the next 7 days anyway.",
+      "outcome": "Open: reported",
+      "status": "open"
+    }
+  ]
+}

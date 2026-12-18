@@ -15,7 +15,7 @@ test.describe('QA Pipeline Demo', () => {
 
   test('should start on stage 1 with the sample inputs', async ({ page }) => {
     const stepper = page.locator('.stepper li');
-    await expect(stepper).toHaveCount(6);
+    await expect(stepper).toHaveCount(8);
     await expect(stepper.nth(0)).toHaveClass(/active/);
     await expect(page.locator('.input-card')).toHaveCount(2);
   });
@@ -29,6 +29,13 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.doc-preview')).toContainText('## Actors');
     await expect(page.locator('.doc-preview')).toContainText('```mermaid');
     await expect(page.locator('.chip-warn')).toContainText('2 open conflicts');
+
+    // A toast says what just happened and what to do next.
+    const toast = page.locator('.toast').last();
+    await expect(toast).toContainText('Use-case flow written');
+    await expect(toast).toContainText('5 use cases, 16 main-flow steps');
+    await toast.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(page.locator('.toast')).toHaveCount(0);
     await expect(page.locator('.doc-meta')).toContainText('5 use cases');
     await expect(page.locator('.doc-meta')).toContainText('16 main-flow steps');
     await expect(page.locator('.stepper li').nth(1)).toHaveClass(/active/);
@@ -106,83 +113,79 @@ test.describe('QA Pipeline Demo', () => {
     expect(csv).not.toContain('—');
   });
 
-  test('should generate a Reqnroll feature file from the test cases', async ({ page }, testInfo) => {
+  test('should generate the UI and API feature files from the use-case flow', async ({ page }, testInfo) => {
     await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
 
     await expect(page.locator('.stepper li').nth(3)).toHaveClass(/active/);
     await expect(page.locator('.stepper li').nth(2)).toHaveClass(/done/);
+    await expect(page.locator('.file-tab')).toHaveText(['Booking.feature', 'booking-api.feature']);
 
-    const download = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: /Booking\.feature/ }).click(),
-    ]).then(([d]) => d);
-    expect(download.suggestedFilename()).toBe('Booking.feature');
+    const save = async (name: string) => {
+      const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: new RegExp(name.replace(/\./g, '\\.')) }).click()]);
+      expect(download.suggestedFilename()).toBe(name);
+      const file = path.join(os.tmpdir(), `pw-${testInfo.workerIndex}-${name}`);
+      await download.saveAs(file);
+      return fs.readFileSync(file, 'utf8');
+    };
 
-    const featurePath = path.join(os.tmpdir(), `pw-${testInfo.workerIndex}-Booking.feature`);
-    await download.saveAs(featurePath);
-    const feature = fs.readFileSync(featurePath, 'utf8');
+    // UI journeys: one tagged scenario per use case, from its main flow.
+    const feature = await save('Booking.feature');
     const lines = feature.split('\n');
-
-    // Header: provenance comment, feature tag, name, description from Purpose + Actors.
     expect(lines[0]).toMatch(/^# Generated from UseCaseFlow_Booking\.md/);
     expect(lines[1]).toBe('@booking');
     expect(lines[2]).toBe('Feature: Booking');
     expect(lines[4]).toMatch(/^How an owner and their customers use Ruku Bookings end to end.*disagree\.$/);
     expect(lines[5]).toBe('Actors: Owner, Customer, Guest');
-
-    // One tagged scenario per use case.
     expect(lines.filter(l => l.startsWith('Scenario: UC')).length).toBe(5);
     const uc1 = lines.indexOf('Scenario: UC1: Customer books a service the owner published');
     expect(lines[uc1 - 1]).toBe('@UC1 @smoke');
     expect(lines[uc1 + 1]).toMatch(/^\tGiven the owner has launched Website Audit/);
     expect(lines[uc1 + 2]).toBe('\tWhen the customer opens Schedule Manager');
-    expect(feature).toContain('@UC4 @regression');
     expect(feature).toContain('\tThen "Schedule Added Successfully!" is shown');
-
-    // Steps are tab-indented; nothing leaks the markdown arrows or emphasis.
     expect(lines.filter(l => /^\s*(Given|When|Then) /.test(l)).every(l => l.startsWith('\t'))).toBe(true);
     expect(feature).not.toMatch(/→|\*\*/);
+
+    // API checks: one scenario per check, set up by its use case's preconditions.
+    await page.getByRole('tab', { name: 'booking-api.feature' }).click();
+    const api = await save('booking-api.feature');
+    expect(api).toContain('Feature: Booking API');
+    expect(api.split('\n').filter(l => l.startsWith('Scenario: UC')).length).toBe(10);
+    expect(api).toContain('Scenario: UC4 API 2: Alice books Website Audit on 15 Jan at 9 AM, then Bob books Website Audit on 15 Jan at 9 AM');
+    expect(api).toContain('\tThen the response is 409 SLOT_TAKEN');
+    expect(api).toContain('\tWhen the guest lists the bookings');
 
     await page.getByRole('button', { name: 'Back to the test cases' }).click();
     await expect(page.locator('.case')).toHaveCount(5);
   });
 
-  test('should generate step definitions that bind every feature step', async ({ page }, testInfo) => {
+  test('should generate step definitions in TypeScript for the UI and C# for the API', async ({ page }) => {
     await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
     await page.getByRole('button', { name: 'Generate the step definitions' }).click();
 
     await expect(page.locator('.stepper li').nth(4)).toHaveClass(/active/);
+    await expect(page.locator('.doc-meta')).toContainText('UI: 37 steps · 32 definitions');
+    await expect(page.locator('.doc-meta')).toContainText('API: 30 steps · 24 definitions');
     await expect(page.locator('.chip-ok')).toHaveText('every step binds exactly once');
+    await expect(page.locator('.file-tab')).toHaveText(['booking.steps.ts', 'BookingApiSteps.cs']);
 
-    const download = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: /BookingSteps\.cs/ }).click(),
-    ]).then(([d]) => d);
-    const csPath = path.join(os.tmpdir(), `pw-${testInfo.workerIndex}-BookingSteps.cs`);
-    await download.saveAs(csPath);
-    const cs = fs.readFileSync(csPath, 'utf8');
+    // UI: playwright-bdd steps; one definition covers every actor; pending until step 6.
+    const code = page.locator('.steps-preview');
+    await expect(code).toContainText("import { Given, When, Then } from '../support/fixtures';");
+    await expect(code).toContainText('When(/^the (owner|customer|guest) opens Schedule Manager$/, async ({ $test }, actor: string) => {');
+    await expect(code).toContainText("$test.fixme(true, 'Pending: step 6 wires this to the page objects');");
 
-    // Framework shape: namespace, [Binding] sealed class, Reqnroll attributes.
-    expect(cs).toContain('namespace PlaywrightReqnRollCSharp.Steps;');
-    expect(cs).toContain('[Binding]\npublic sealed class BookingSteps');
-
-    // One method covers both actors; quoted messages and times become parameters.
-    expect(cs).toContain('[When(@"^the (owner|customer|guest) opens Schedule Manager$")]');
-    expect(cs).toContain('public Task WhenActorOpensScheduleManager(string actor)');
-    expect(cs).toMatch(/\[Then\(@"\^""\(\[\^""\]\*\)"" is shown and the booking appears in their list\$"\)\]/);
-
-    // Method names are unique, and the chip's count matches the file.
-    const methods = [...cs.matchAll(/public Task (\w+)\(/g)].map(m => m[1]);
-    expect(new Set(methods).size).toBe(methods.length);
-    await expect(page.locator('.doc-meta')).toContainText(`${methods.length} step definitions`);
-    expect(cs.match(/throw new PendingStepException\(\);/g)!.length).toBe(methods.length);
+    // API: Reqnroll steps in C#, pending until step 6.
+    await page.getByRole('tab', { name: 'BookingApiSteps.cs' }).click();
+    await expect(code).toContainText('namespace RukuServiceApi.AcceptanceTests.Steps;');
+    await expect(code).toContainText('[When(@"^the (owner|customer|guest) lists the bookings$")]');
+    await expect(code).toContainText('throw new PendingStepException();');
   });
 
-  test('should generate page objects from the extracted source map', async ({ page }) => {
+  test('should generate page objects, an API client, and wire both suites', async ({ page }) => {
     await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
@@ -191,36 +194,101 @@ test.describe('QA Pipeline Demo', () => {
 
     await expect(page.locator('.stepper li').nth(5)).toHaveClass(/active/);
     await expect(page.locator('.file-tab')).toHaveText([
-      'LoginPage.cs', 'ServiceManagerPage.cs', 'AvailabilityManagerPage.cs', 'ScheduleManagerPage.cs', 'NotificationsPage.cs'
+      'login.page.ts', 'service-manager.page.ts', 'availability-manager.page.ts', 'schedule-manager.page.ts',
+      'notifications.page.ts', 'pages.ts', 'booking.steps.ts', 'RukuApi.cs', 'BookingApiSteps.cs'
     ]);
     await expect(page.locator('.doc-meta')).toContainText('5 page objects');
 
-    // Schedule Manager: opened by its feature tab; fields, grids, buttons and cards cite their source line.
-    await page.getByRole('tab', { name: 'ScheduleManagerPage.cs' }).click();
+    // Page objects (TypeScript): each locator cites its template line.
+    await page.getByRole('tab', { name: 'schedule-manager.page.ts' }).click();
     const code = page.locator('.steps-preview');
-    await expect(code).toContainText('public class ScheduleManagerPage(PlaywrightContext context) : BasePage(context)');
-    await expect(code).toContainText('// components/schedule-manager/schedule-manager.component.html:55');
-    await expect(code).toContainText('private ILocator ChooseADateField => _page.GetByRole(AriaRole.Textbox, new() { Name = "Choose a date", Exact = true });');
-    await expect(code).toContainText('private ILocator ContactNameField => _page.GetByLabel("Contact Name");');
-    await expect(code).toContainText('public async Task PickService(string option)');
-    await expect(code).toContainText('public async Task ClickAddSchedule()');
-    await expect(code).toContainText('public async Task DeleteCard(string cardText)');
-
-    // Login: opened by route, and its Register link is matched by text (no href, no link role).
-    await page.getByRole('tab', { name: 'LoginPage.cs' }).click();
-    await expect(code).toContainText('new Uri(new Uri(Hooks.Url), "login")');
-    await expect(code).toContainText('_page.GetByText("Register", new() { Exact = true })');
-
-    // Toast messages come from the components' showToast() calls.
-    await page.getByRole('tab', { name: 'NotificationsPage.cs' }).click();
-    await expect(code).toContainText('"Schedule Added Successfully!"');
-    await expect(code).toContainText('"Availability Dates collide with existing availability."');
+    await expect(code).toContainText('export class ScheduleManagerPage extends BasePage {');
+    await expect(code).toContainText('// components/schedule-manager/schedule-manager.component.html:55 (required)');
+    await expect(code).toContainText("private get chooseADateField(): Locator { return this.page.getByRole('textbox', { name: 'Choose a date', exact: true }); }");
+    await expect(code).toContainText('async pickService(option: string): Promise<void> {');
+    await expect(code).toContainText('async deleteCard(cardText: string): Promise<void> {');
+    await page.getByRole('tab', { name: 'login.page.ts' }).click();
+    await expect(code).toContainText("await this.page.goto('/login');");
+    await expect(code).toContainText("this.page.getByText('Register', { exact: true })");
+    await page.getByRole('tab', { name: 'notifications.page.ts' }).click();
+    await expect(code).toContainText("'Schedule Added Successfully!',");
     await expect(code).toContainText('Shown instead:');
 
-    // Nothing is dropped silently.
-    await page.locator('.skipped summary').click();
-    await expect(page.locator('.skipped li')).toHaveCount(6);
-    await expect(page.locator('.skipped')).toContainText('label is built at runtime');
+    // UI steps wired to the page objects.
+    await expect(page.locator('.doc-meta')).toContainText('19 of 32 step bodies wired');
+    await expect(page.locator('.doc-meta')).toContainText('13 need a person');
+    await expect(page.locator('.gaps')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'booking.steps.ts' }).click();
+    await expect(code).toContainText('await actors.as(actor);\n  await ui.schedule.open();');
+    await expect(code).toContainText('await ui.schedule.fillContactName(actors.displayName(actor));');
+    await expect(code).toContainText("$test.fixme(true, 'Needs a person: set-up that spans several people and screens');");
+
+    // API client (C#) from the controllers, and API steps wired to it.
+    await expect(page.locator('.doc-meta')).toContainText('18 of 24 API step bodies wired');
+    await page.getByRole('tab', { name: 'RukuApi.cs' }).click();
+    await expect(code).toContainText('// Controllers/SchedulesController.cs:59 · POST api/schedules · AuthenticatedUser · body Schedule');
+    await expect(code).toContainText('public Task<ApiResponse> PostSchedules(object body) => Send(HttpMethod.Post, "schedules", body);');
+    await page.getByRole('tab', { name: 'BookingApiSteps.cs' }).click();
+    await expect(code).toContainText('actors.Last = await actors.Api.PostAvailabilitiesTimeslots(new { date = ApiDate(Date(date2)), services = new[] { "Website Audit" } });');
+    await expect(code).toContainText('Assert.AreEqual("SLOT_TAKEN", actors.Last.Code, actors.Last.Body);');
+
+    // Nothing is dropped silently: pending bodies in both suites and left-out elements carry a reason.
+    await page.locator('.skipped summary').first().click();
+    await expect(page.locator('.skipped').first().locator('li')).toHaveCount(19);
+    await page.locator('.skipped-ui summary').click();
+    await expect(page.locator('.skipped-ui li')).toHaveCount(6);
+  });
+
+  test('should continue past page objects to the recorded run and a merge gate that holds', async ({ page }) => {
+    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
+    await expect(page.locator('.toast').last()).toContainText('5 test cases with 21 steps');
+    await page.getByRole('button', { name: 'Generate the feature file' }).click();
+    await page.getByRole('button', { name: 'Generate the step definitions' }).click();
+    await expect(page.locator('.toast').last()).toContainText('Every step binds exactly once');
+    await page.getByRole('button', { name: 'Generate the page objects' }).click();
+    await expect(page.locator('.toast').last()).toContainText('19 of 32 step bodies now call them');
+
+    // Step 7: both suites' recorded runs, labelled as recorded.
+    await page.getByRole('button', { name: 'See it run against the app' }).click();
+    await expect(page.locator('.stepper li').nth(6)).toHaveClass(/active/);
+    await expect(page.locator('.recorded')).toContainText('Recorded run, 2026-12-18');
+    await expect(page.locator('.doc-meta')).toContainText('UI journeys: 4 of 5 pass');
+    await expect(page.locator('.doc-meta')).toContainText('API checks: 8 of 10 pass');
+    await expect(page.locator('table.report')).toContainText('never says the customer enters their name');
+    await expect(page.locator('.findings')).toContainText('Who manages availability');
+    await expect(page.locator('.results li[data-status="fail"]')).toHaveCount(3);
+    await expect(page.locator('.toast').last()).toContainText('UI journeys: 4 of 5 pass; API checks: 8 of 10 pass');
+
+    // Step 8: approving the review does not override a failing check.
+    await page.getByRole('button', { name: 'Send it for review' }).click();
+    await expect(page.locator('.stepper li').nth(7)).toHaveClass(/active/);
+    const merge = page.getByRole('button', { name: 'Merge', exact: true });
+    await expect(merge).toBeDisabled();
+    await page.getByLabel("I've reviewed the generated and wired code").check();
+    await expect(page.locator('.checks li.ok')).toHaveCount(3);
+    await expect(merge).toBeDisabled();
+    await expect(page.locator('.merge-status')).toContainText('UC2 and UC5 fail on real app findings');
+    await expect(page.locator('.toast').last()).toContainText('The merge is blocked');
+  });
+
+  test('should flag a form the flow submits with a required field empty, before anything runs', async ({ page }) => {
+    // The original UC1 flow never said the customer enters their name; Contact Name is required.
+    const sample = fs.readFileSync('public/samples/UseCaseFlow_Booking.md', 'utf8');
+    const withoutName = sample.replace('Customer enters their name, picks 9 AM', 'Customer picks 9 AM');
+    expect(withoutName).not.toBe(sample);
+    const docPath = path.join(os.tmpdir(), 'pw-flow-without-name.md');
+    fs.writeFileSync(docPath, withoutName);
+
+    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.locator('.file-drop input[type="file"]').setInputFiles(docPath);
+    await page.getByRole('button', { name: 'Generate the feature file' }).click();
+    await page.getByRole('button', { name: 'Generate the step definitions' }).click();
+    await page.getByRole('button', { name: 'Generate the page objects' }).click();
+
+    await expect(page.locator('.gaps')).toContainText('UC1: Add Schedule is clicked, but Contact Name is never filled');
+    await expect(page.locator('.doc-meta')).toContainText('1 required field never filled');
+    await expect(page.locator('.toast').last()).toContainText('a required field empty: fix the use-case flow');
   });
 
   test('should reject a file with no use cases', async ({ page }) => {

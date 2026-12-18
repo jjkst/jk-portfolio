@@ -58,6 +58,9 @@ function extractScreen(screen, tabs) {
   const folder = path.basename(screen.dir);
   const skipped = [];
 
+  // Controls the component marks Validators.required, e.g. ContactName: ['', Validators.required]
+  const required = new Set([...ts.text.matchAll(/(\w+)\s*:\s*\[[^\]]*Validators\.required/g)].map(m => m[1]));
+
   const fields = [];
   for (const m of html.text.matchAll(/<mat-form-field[\s\S]*?<\/mat-form-field>/g)) {
     const block = m[0];
@@ -71,7 +74,7 @@ function extractScreen(screen, tabs) {
     }
     const text = squash(label);
     if (fields.some(f => f.label === text)) continue;            // same field in login and register forms
-    fields.push({ label: text, control, type: /matDatepicker/.test(block) ? 'date' : 'text', source: at });
+    fields.push({ label: text, control, type: /matDatepicker/.test(block) ? 'date' : 'text', required: required.has(control), source: at });
   }
 
   const optionGrids = [];
