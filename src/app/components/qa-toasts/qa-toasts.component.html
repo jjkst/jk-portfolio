@@ -1,0 +1,13 @@
+<div class="toasts" role="status" aria-live="polite">
+  @for (t of toasts(); track t.id) {
+    <div class="toast" [attr.data-kind]="t.kind">
+      <div>
+        <strong>{{ t.title }}</strong>
+        <p>{{ t.text }}</p>
+      </div>
+      <button class="toast-close" (click)="dismiss.emit(t.id)" aria-label="Dismiss">
+        <span class="material-icons" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+</div>

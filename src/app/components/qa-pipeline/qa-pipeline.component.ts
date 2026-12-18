@@ -1,5 +1,8 @@
 import { Component, Inject, PLATFORM_ID, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { QaRunReportComponent } from '../qa-run-report/qa-run-report.component';
+import { QaMergeGateComponent } from '../qa-merge-gate/qa-merge-gate.component';
+import { QaToastsComponent } from '../qa-toasts/qa-toasts.component';
 
 /** One numbered main-flow step, as the author wrote it: "Actor does X → what they see". */
 interface FlowStep {
@@ -174,6 +177,7 @@ const CSV_NAME = 'TestCases_Booking.csv';
 @Component({
   selector: 'app-qa-pipeline',
   standalone: true,
+  imports: [QaRunReportComponent, QaMergeGateComponent, QaToastsComponent],
   templateUrl: './qa-pipeline.component.html',
   styleUrl: './qa-pipeline.component.scss'
 })
@@ -527,10 +531,6 @@ export class QaPipelineComponent {
 
   backToRun(): void {
     this.stage.set(7);
-  }
-
-  toggleReviewed(event: Event): void {
-    this.reviewed.set((event.target as HTMLInputElement).checked);
   }
 
   merge(): void {

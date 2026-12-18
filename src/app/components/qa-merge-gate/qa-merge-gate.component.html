@@ -1,0 +1,25 @@
+<ul class="checks">
+  @for (c of checks(); track c.label) {
+    <li [class.ok]="c.ok">
+      <span class="material-icons" aria-hidden="true">{{ c.ok ? 'check_circle' : 'radio_button_unchecked' }}</span>
+      <span>{{ c.label }} <small>{{ c.detail }}</small></span>
+      <span class="visually-hidden">{{ c.ok ? 'met' : 'not met' }}</span>
+    </li>
+  }
+</ul>
+
+<label class="approve">
+  <input type="checkbox" [checked]="reviewed()" (change)="onReviewed($event)" />
+  I've reviewed the generated and wired code
+</label>
+
+<div class="merge-status" [class.ready]="ready()" role="status">
+  @if (ready()) {
+    Ready to merge.
+  } @else {
+    Merge blocked until every check above holds.
+    @if (failingUseCases().length) {
+      {{ failingUseCases().join(' and ') }} fail on real app findings &mdash; open until they're fixed or decided.
+    }
+  }
+</div>

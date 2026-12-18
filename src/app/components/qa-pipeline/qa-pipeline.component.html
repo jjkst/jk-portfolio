@@ -411,50 +411,7 @@
           <span class="chip">{{ report.bindingPatternsChanged }} of {{ report.bindingPatterns }} generated patterns changed</span>
         </div>
 
-        <h4 class="sub">What each run caught</h4>
-        <div class="table-scroll">
-          <table class="report">
-            <thead><tr><th>Run</th><th>Failure</th><th>Diagnosis</th><th>Fixed in</th></tr></thead>
-            <tbody>
-              @for (r of report.runs; track $index) {
-                <tr>
-                  <td>{{ r.run }}</td>
-                  <td>{{ r.failure }}</td>
-                  <td>{{ r.diagnosis }}</td>
-                  <td><span class="kind" [attr.data-kind]="r.kind">{{ r.kind }}</span> {{ r.fixedIn }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-
-        <h4 class="sub">What it found in the app</h4>
-        <ul class="findings">
-          @for (f of report.findings; track $index) {
-            <li [attr.data-status]="f.status">
-              <strong>{{ f.useCase }} &middot; {{ f.title }}</strong>
-              <span>{{ f.finding }}</span>
-              <em>{{ f.outcome }}</em>
-            </li>
-          }
-        </ul>
-
-        @for (s of report.suites; track s.name) {
-          <h4 class="sub">{{ s.name }} &middot; <span class="suite-meta">{{ s.language }} &middot; {{ s.stepBodies.generated }} bodies generated, {{ s.stepBodies.byPerson }} by a person &middot; {{ s.consecutiveRuns }} runs</span></h4>
-          <ul class="results">
-            @for (r of s.results; track $index) {
-              <li [attr.data-status]="r.status">
-                <span class="material-icons" aria-hidden="true">{{ r.status === 'pass' ? 'check_circle' : 'cancel' }}</span>
-                <span><strong>{{ r.useCase }}</strong> {{ r.title }}
-                  @if (r.reason) { <small>&mdash; {{ r.reason }}</small> }
-                  @if (r.note) { <small>&mdash; {{ r.note }}</small> }
-                </span>
-                <span class="visually-hidden">{{ r.status === 'pass' ? 'passes' : 'fails' }}</span>
-              </li>
-            }
-          </ul>
-          <p class="stage-footnote">Reproduce it in <code>{{ s.repo }}</code>: <code>{{ s.command }}</code></p>
-        }
+        <app-qa-run-report [report]="report" />
 
         <div class="stage-actions">
           <button class="cta-button" (click)="openMergeGate()">Send it for review</button>
@@ -474,31 +431,8 @@
           override a failing check.
         </p>
 
-        <ul class="checks">
-          @for (c of mergeChecks(); track c.label) {
-            <li [class.ok]="c.ok">
-              <span class="material-icons" aria-hidden="true">{{ c.ok ? 'check_circle' : 'radio_button_unchecked' }}</span>
-              <span>{{ c.label }} <small>{{ c.detail }}</small></span>
-              <span class="visually-hidden">{{ c.ok ? 'met' : 'not met' }}</span>
-            </li>
-          }
-        </ul>
-
-        <label class="approve">
-          <input type="checkbox" [checked]="reviewed()" (change)="toggleReviewed($event)" />
-          I've reviewed the generated and wired code
-        </label>
-
-        <div class="merge-status" [class.ready]="mergeReady()" role="status">
-          @if (mergeReady()) {
-            Ready to merge.
-          } @else {
-            Merge blocked until every check above holds.
-            @if (failing().length) {
-              {{ failingUseCases().join(' and ') }} fail on real app findings &mdash; open until they're fixed or decided.
-            }
-          }
-        </div>
+        <app-qa-merge-gate [checks]="mergeChecks()" [reviewed]="reviewed()" [ready]="mergeReady()"
+                           [failingUseCases]="failingUseCases()" (reviewedChange)="reviewed.set($event)" />
 
         <div class="stage-actions">
           <button class="cta-button" (click)="merge()" [disabled]="!mergeReady()">Merge</button>
@@ -511,17 +445,5 @@
   </div>
 
   <!-- What just happened, and what to do next -->
-  <div class="toasts" role="status" aria-live="polite">
-    @for (t of toasts(); track t.id) {
-      <div class="toast" [attr.data-kind]="t.kind">
-        <div>
-          <strong>{{ t.title }}</strong>
-          <p>{{ t.text }}</p>
-        </div>
-        <button class="toast-close" (click)="dismissToast(t.id)" aria-label="Dismiss">
-          <span class="material-icons" aria-hidden="true">close</span>
-        </button>
-      </div>
-    }
-  </div>
+  <app-qa-toasts [toasts]="toasts()" (dismiss)="dismissToast($event)" />
 </section>

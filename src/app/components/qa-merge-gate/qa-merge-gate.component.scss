@@ -1,0 +1,48 @@
+// Step 8: the merge gate.
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+
+  .material-icons { font-size: 20px; color: var(--color-success); }
+  small { display: block; color: var(--color-text-secondary); }
+}
+
+.checks li:not(.ok) .material-icons { color: var(--color-text-muted); }
+
+.approve {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1.25rem 0 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.merge-status {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.9rem;
+
+  &.ready { background: #dcfce7; color: #166534; }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
