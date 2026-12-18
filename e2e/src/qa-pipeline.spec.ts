@@ -15,7 +15,7 @@ test.describe('QA Pipeline Demo', () => {
 
   test('should start on stage 1 with the sample inputs', async ({ page }) => {
     const stepper = page.locator('.stepper li');
-    await expect(stepper).toHaveCount(4);
+    await expect(stepper).toHaveCount(5);
     await expect(stepper.nth(0)).toHaveClass(/active/);
     await expect(page.locator('.input-card')).toHaveCount(2);
   });
@@ -147,6 +147,39 @@ test.describe('QA Pipeline Demo', () => {
 
     await page.getByRole('button', { name: 'Back to the test cases' }).click();
     await expect(page.locator('.case')).toHaveCount(5);
+  });
+
+  test('should generate step definitions that bind every feature step', async ({ page }, testInfo) => {
+    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
+    await page.getByRole('button', { name: 'Generate the feature file' }).click();
+    await page.getByRole('button', { name: 'Generate the step definitions' }).click();
+
+    await expect(page.locator('.stepper li').nth(4)).toHaveClass(/active/);
+    await expect(page.locator('.chip-ok')).toHaveText('every step binds exactly once');
+
+    const download = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: /BookingSteps\.cs/ }).click(),
+    ]).then(([d]) => d);
+    const csPath = path.join(os.tmpdir(), `pw-${testInfo.workerIndex}-BookingSteps.cs`);
+    await download.saveAs(csPath);
+    const cs = fs.readFileSync(csPath, 'utf8');
+
+    // Framework shape: namespace, [Binding] sealed class, Reqnroll attributes.
+    expect(cs).toContain('namespace PlaywrightReqnRollCSharp.Steps;');
+    expect(cs).toContain('[Binding]\npublic sealed class BookingSteps');
+
+    // One method covers both actors; quoted messages and times become parameters.
+    expect(cs).toContain('[When(@"^the (owner|customer|guest) opens Schedule Manager$")]');
+    expect(cs).toContain('public Task WhenActorOpensScheduleManager(string actor)');
+    expect(cs).toMatch(/\[Then\(@"\^""\(\[\^""\]\*\)"" is shown and the booking appears in their list\$"\)\]/);
+
+    // Method names are unique, and the chip's count matches the file.
+    const methods = [...cs.matchAll(/public Task (\w+)\(/g)].map(m => m[1]);
+    expect(new Set(methods).size).toBe(methods.length);
+    await expect(page.locator('.doc-meta')).toContainText(`${methods.length} step definitions`);
+    expect(cs.match(/throw new PendingStepException\(\);/g)!.length).toBe(methods.length);
   });
 
   test('should reject a file with no use cases', async ({ page }) => {

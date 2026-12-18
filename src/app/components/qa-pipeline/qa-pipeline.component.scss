@@ -41,7 +41,7 @@
 // ── Stepper ──────────────────────────────────────────────
 .stepper {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
   list-style: none;
   padding: 0;
@@ -173,6 +173,12 @@
   background: #fef3c7;
   color: #92400e;
   border-color: #fcd34d;
+}
+
+.chip-ok {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
 }
 
 .chip-p1 {
@@ -366,6 +372,7 @@
 
 // ── Responsive ───────────────────────────────────────────
 @media (max-width: 860px) {
+  .stepper { grid-template-columns: repeat(3, 1fr); }
   .case-body { grid-template-columns: 1fr; }
 
   .gate {
@@ -382,4 +389,8 @@
 
 .feature-preview {
   tab-size: 4;
+}
+
+.steps-preview {
+  max-height: 480px;
 }

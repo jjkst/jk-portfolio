@@ -25,10 +25,15 @@
       <span class="step-label">Test cases</span>
       <span class="step-detail">CSV + Gherkin</span>
     </li>
-    <li [class.active]="stage() === 4">
+    <li [class.active]="stage() === 4" [class.done]="stage() > 4">
       <span class="step-num">4</span>
       <span class="step-label">Feature file</span>
       <span class="step-detail">Reqnroll .feature</span>
+    </li>
+    <li [class.active]="stage() === 5">
+      <span class="step-num">5</span>
+      <span class="step-label">Step definitions</span>
+      <span class="step-detail">C# bindings + check</span>
     </li>
   </ol>
 
@@ -199,7 +204,8 @@
         <pre class="doc-preview feature-preview"><code>{{ feature() }}</code></pre>
 
         <div class="stage-actions">
-          <button class="cta-button" (click)="downloadFeature()">
+          <button class="cta-button" (click)="generateSteps()">Generate the step definitions</button>
+          <button class="cta-button cta-outline" (click)="downloadFeature()">
             <span class="material-icons">download</span>
             {{ featureFile() }}
           </button>
@@ -207,9 +213,45 @@
           <button class="link-button" (click)="reset()">Run it again</button>
         </div>
 
+      </div>
+    }
+
+    <!-- ── Stage 5 ─────────────────────────────────────── -->
+    @if (stage() === 5) {
+      <div class="stage">
+        <h3>5 &middot; Step definitions, with every step checked to bind</h3>
+        <p class="stage-note">
+          <code>{{ stepsFile() }}</code> &mdash; one Reqnroll binding per distinct step. Quoted messages,
+          times, dates and the acting role become parameters, so
+          <em>the customer opens Schedule Manager</em> and <em>the owner opens Schedule Manager</em>
+          share one method. The check runs every feature step against every binding.
+        </p>
+
+        <div class="doc-meta">
+          <span class="chip">{{ bindingCheck().steps }} feature steps</span>
+          <span class="chip">{{ bindingCheck().bindings }} step definitions</span>
+          @if (bindingCheck().ok) {
+            <span class="chip chip-ok">every step binds exactly once</span>
+          } @else {
+            <span class="chip chip-warn">{{ bindingCheck().unbound }} unbound &middot; {{ bindingCheck().ambiguous }} ambiguous</span>
+          }
+        </div>
+
+        <pre class="doc-preview steps-preview"><code>{{ stepsCs() }}</code></pre>
+
+        <div class="stage-actions">
+          <button class="cta-button" (click)="downloadSteps()">
+            <span class="material-icons">download</span>
+            {{ stepsFile() }}
+          </button>
+          <button class="link-button" (click)="backToFeature()">Back to the feature file</button>
+          <button class="link-button" (click)="reset()">Run it again</button>
+        </div>
+
         <p class="stage-footnote">
-          Next in the full pipeline: step definitions for every step in this file, then page
-          objects generated from the source.
+          Each body throws <code>PendingStepException</code> for now, so Reqnroll reports the
+          scenarios as pending rather than passing. Next in the full pipeline: page objects
+          generated from the source fill those bodies in.
         </p>
       </div>
     }

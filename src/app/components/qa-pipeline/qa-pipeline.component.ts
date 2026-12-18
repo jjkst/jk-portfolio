@@ -30,6 +30,27 @@ interface TestCase {
   steps: TestStep[];
 }
 
+/** A step as it appears in the feature file. */
+interface FeatureStep {
+  keyword: string;
+  text: string;
+  useCase: string;
+}
+
+/** One Reqnroll step definition: a regex that binds one or more feature steps. */
+interface StepBinding {
+  keyword: string;
+  pattern: string;
+  method: string;
+  params: string[];
+  examples: string[];
+  useCases: string[];
+}
+
+const MONTHS = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
+/** Matches PlaywrightReqnRollCSharp, so the generated file drops into that framework. */
+const STEPS_NAMESPACE = 'PlaywrightReqnRollCSharp.Steps';
+
 const SAMPLE_DOC = '/samples/UseCaseFlow_Booking.md';
 const DOC_NAME = 'UseCaseFlow_Booking.md';
 const CSV_NAME = 'TestCases_Booking.csv';
@@ -41,7 +62,7 @@ const CSV_NAME = 'TestCases_Booking.csv';
   styleUrl: './qa-pipeline.component.scss'
 })
 export class QaPipelineComponent {
-  /** 1 = input, 2 = review gate, 3 = test cases, 4 = feature file */
+  /** 1 = input, 2 = review gate, 3 = test cases, 4 = feature file, 5 = step definitions */
   readonly stage = signal(1);
   readonly mining = signal(false);
   readonly doc = signal('');
@@ -50,10 +71,18 @@ export class QaPipelineComponent {
   readonly testCases = signal<TestCase[]>([]);
   readonly featureName = signal('');
   readonly featureDescription = signal<string[]>([]);
+  readonly actorRoles = signal<string[]>([]);
 
   readonly csv = computed(() => this.toCsv(this.testCases()));
   readonly feature = computed(() => this.toFeature(this.testCases()));
   readonly featureFile = computed(() => `${this.featureName().replace(/[^A-Za-z0-9]+/g, '') || 'UseCases'}.feature`);
+
+  readonly featureSteps = computed(() => this.toFeatureSteps(this.testCases()));
+  readonly bindings = computed(() => this.toBindings(this.featureSteps()));
+  readonly bindingCheck = computed(() => this.checkBindings(this.featureSteps(), this.bindings()));
+  readonly stepsClass = computed(() => this.featureFile().replace(/\.feature$/, 'Steps'));
+  readonly stepsFile = computed(() => `${this.stepsClass()}.cs`);
+  readonly stepsCs = computed(() => this.toStepsCs(this.bindings()));
 
   // Review-gate counts, read from the document itself so the chips can't drift from it.
   readonly docName = DOC_NAME;
@@ -118,6 +147,7 @@ export class QaPipelineComponent {
 
     this.testCases.set(useCases.map(u => this.toTestCase(u)));
     this.readFeatureHeader(text);
+    this.actorRoles.set(this.parseActors(text).map(a => a.toLowerCase()));
     this.stage.set(3);
     input.value = '';
   }
@@ -139,6 +169,19 @@ export class QaPipelineComponent {
     this.download(this.feature(), this.featureFile(), 'text/plain');
   }
 
+  // ── Step 4 → 5 ───────────────────────────────────────────
+  generateSteps(): void {
+    if (this.testCases().length > 0) this.stage.set(5);
+  }
+
+  backToFeature(): void {
+    this.stage.set(4);
+  }
+
+  downloadSteps(): void {
+    this.download(this.stepsCs(), this.stepsFile(), 'text/plain');
+  }
+
   reset(): void {
     this.stage.set(1);
     this.doc.set('');
@@ -147,6 +190,7 @@ export class QaPipelineComponent {
     this.testCases.set([]);
     this.featureName.set('');
     this.featureDescription.set([]);
+    this.actorRoles.set([]);
   }
 
   // ── Parsing ──────────────────────────────────────────────
@@ -311,6 +355,153 @@ export class QaPipelineComponent {
       out.push(tc.tags.join(' '), scenario, ...steps.map(st => `\t${st.trim()}`), '');
     }
     return out.join('\n');
+  }
+
+  // ── Step definitions (Reqnroll regex bindings, C#) ───────
+  private toFeatureSteps(cases: TestCase[]): FeatureStep[] {
+    return cases.flatMap(tc =>
+      tc.gherkin.split('\n').slice(1).flatMap(line => {
+        const m = /^\s*(Given|When|Then)\s+(.+)$/.exec(line);
+        return m ? [{ keyword: m[1], text: m[2], useCase: tc.id }] : [];
+      })
+    );
+  }
+
+  /**
+   * Turns a step into a regex: quoted text, times, dates and a leading actor become
+   * parameters; everything else is matched literally.
+   */
+  private toPattern(text: string): { pattern: string; params: string[]; name: string } {
+    const roles = this.actorRoles();
+    const token = new RegExp(
+      `"[^"]*"|\\b\\d{1,2}(?::\\d{2})? [AP]M\\b|\\b\\d{1,2} (?:${MONTHS})\\b` +
+      (roles.length > 0 ? `|^the (?:${roles.join('|')})\\b` : ''),
+      'g'
+    );
+
+    let pattern = '^';
+    let name = '';
+    const params: string[] = [];
+    let last = 0;
+
+    for (const m of text.matchAll(token)) {
+      const literal = text.slice(last, m.index);
+      pattern += this.escapeRegex(literal);
+      name += literal;
+
+      const value = m[0];
+      let param: string;
+      if (value.startsWith('"')) {
+        pattern += '"([^"]*)"';
+        param = 'message';
+      } else if (/[AP]M$/.test(value)) {
+        pattern += '(\\d{1,2}(?::\\d{2})? [AP]M)';
+        param = 'time';
+      } else if (value.startsWith('the ')) {
+        pattern += `the (${roles.join('|')})`;
+        param = 'actor';
+      } else {
+        pattern += `(\\d{1,2} (?:${MONTHS}))`;
+        param = 'date';
+      }
+      params.push(param);
+      name += ` ${param} `;
+      last = m.index! + value.length;
+    }
+
+    const rest = text.slice(last);
+    pattern += this.escapeRegex(rest) + '$';
+    name += rest;
+
+    return { pattern, params: this.uniqueNames(params), name };
+  }
+
+  private toBindings(steps: FeatureStep[]): StepBinding[] {
+    const byKey = new Map<string, StepBinding>();
+    const methods = new Set<string>();
+
+    for (const step of steps) {
+      const { pattern, params, name } = this.toPattern(step.text);
+      const key = `${step.keyword} ${pattern}`;
+      const existing = byKey.get(key);
+      if (existing) {
+        if (!existing.examples.includes(step.text) && existing.examples.length < 2) existing.examples.push(step.text);
+        if (!existing.useCases.includes(step.useCase)) existing.useCases.push(step.useCase);
+        continue;
+      }
+
+      let method = step.keyword + this.pascal(name);
+      for (let i = 2; methods.has(method); i++) method = `${step.keyword}${this.pascal(name)}${i}`;
+      methods.add(method);
+
+      byKey.set(key, { keyword: step.keyword, pattern, method, params, examples: [step.text], useCases: [step.useCase] });
+    }
+    return [...byKey.values()];
+  }
+
+  /** The validator: every feature step must bind to exactly one step definition. */
+  private checkBindings(steps: FeatureStep[], bindings: StepBinding[]) {
+    const compiled = bindings.map(b => ({ keyword: b.keyword, re: new RegExp(b.pattern) }));
+    let unbound = 0;
+    let ambiguous = 0;
+    for (const s of steps) {
+      const n = compiled.filter(c => c.keyword === s.keyword && c.re.test(s.text)).length;
+      if (n === 0) unbound++;
+      else if (n > 1) ambiguous++;
+    }
+    return { steps: steps.length, bindings: bindings.length, unbound, ambiguous, ok: unbound === 0 && ambiguous === 0 };
+  }
+
+  private toStepsCs(bindings: StepBinding[]): string {
+    if (bindings.length === 0) return '';
+    const out: string[] = [
+      `// Generated from ${this.featureFile()}. Every step in the feature binds to exactly one method below.`,
+      '// Bodies stay pending until step 6 generates the page objects they call.',
+      'using Reqnroll;',
+      '',
+      `namespace ${STEPS_NAMESPACE};`,
+      '',
+      '[Binding]',
+      `public sealed class ${this.stepsClass()}`,
+      '{'
+    ];
+
+    bindings.forEach((b, i) => {
+      if (i > 0) out.push('');
+      out.push(
+        `    // ${b.useCases.join(', ')}: ${b.examples.join(' | ')}`,
+        `    [${b.keyword}(@"${b.pattern.replace(/"/g, '""')}")]`,
+        `    public Task ${b.method}(${b.params.map(p => `string ${p}`).join(', ')})`,
+        '    {',
+        '        throw new PendingStepException();',
+        '    }'
+      );
+    });
+
+    out.push('}', '');
+    return out.join('\n');
+  }
+
+  private escapeRegex(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+  }
+
+  private uniqueNames(names: string[]): string[] {
+    const seen = new Map<string, number>();
+    return names.map(n => {
+      const count = (seen.get(n) ?? 0) + 1;
+      seen.set(n, count);
+      return count === 1 ? n : `${n}${count}`;
+    });
+  }
+
+  private pascal(text: string): string {
+    return text
+      .split(/[^A-Za-z0-9]+/)
+      .filter(w => w.length > 0)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+      .join('')
+      .slice(0, 80);
   }
 
   // ── CSV (ADO import contract: 9 columns, parent row + numbered step rows) ──
