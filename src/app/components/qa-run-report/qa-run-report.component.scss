@@ -117,3 +117,20 @@ table.report {
 
   .material-icons { font-size: 20px; }
 }
+
+.coverage small { font-weight: 400; color: var(--color-text-muted); }
+
+.result {
+  font-weight: 600;
+  &[data-result='pass'] { color: var(--color-success); }
+  &[data-result='fail'] { color: var(--color-error); }
+  &[data-result='not run'] { color: #b45309; }
+}
+
+.gaps-list {
+  margin: 0.75rem 0 0;
+  padding-left: 18px;
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}

@@ -414,10 +414,14 @@
           <span class="chip">{{ report.bindingPatternsChanged }} of {{ report.bindingPatterns }} generated patterns changed</span>
         </div>
 
-        <app-qa-run-report [report]="report" [notRun]="flowChangeSummary()" />
+        <app-qa-run-report [report]="report" [notRun]="flowChangeSummary()" [coverage]="coverage()" />
 
         <div class="stage-actions">
           <button class="cta-button" (click)="openMergeGate()">Send it for review</button>
+          <button class="cta-button cta-outline" (click)="downloadCoverage()">
+            <span class="material-icons">download</span>
+            coverage.md
+          </button>
           <button class="link-button" (click)="backToPageObjects()">Back to the page objects</button>
           <button class="link-button" (click)="reset()">Run it again</button>
         </div>

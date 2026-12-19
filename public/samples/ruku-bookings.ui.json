@@ -1,7 +1,7 @@
 {
   "app": "ruku-bookings",
   "extractedFrom": "ruku-features/projects/ruku-bookings/src/lib",
-  "generated": "2026-12-18",
+  "generated": "2026-12-19",
   "toast": {
     "css": "mat-snack-bar-container",
     "source": "base/base.component.ts (MatSnackBar)"
@@ -9,6 +9,7 @@
   "screens": [
     {
       "name": "Login",
+      "selector": "app-login",
       "title": "Login",
       "open": {
         "route": "/login"
@@ -50,10 +51,12 @@
       "links": [
         {
           "text": "Register",
+          "container": "toggle-mode",
           "source": "pages/login/login.component.html:80"
         },
         {
           "text": "Sign In",
+          "container": "toggle-mode",
           "source": "pages/login/login.component.html:83"
         }
       ],
@@ -63,6 +66,7 @@
     },
     {
       "name": "ServiceManager",
+      "selector": "app-service-manager",
       "title": "Service Manager",
       "open": {
         "tab": "Service Manager",
@@ -205,6 +209,7 @@
     },
     {
       "name": "AvailabilityManager",
+      "selector": "app-availability-manager",
       "title": "Availability Manager",
       "open": {
         "tab": "Availability Manager",
@@ -314,6 +319,7 @@
     },
     {
       "name": "ScheduleManager",
+      "selector": "app-schedule-manager",
       "title": "Schedule Manager",
       "open": {
         "tab": "Schedule Manager",

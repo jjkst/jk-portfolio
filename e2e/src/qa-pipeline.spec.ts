@@ -13,8 +13,7 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('app-qa-pipeline')).toBeVisible();
     await expect(page.locator('.why-gate h2')).toHaveText('Why the use-case flow is the whole point');
     await expect(page.locator('.why-gate')).toContainText('one booking per slot');
-    await expect(page.locator('#plans .plan')).toHaveCount(2);
-    await expect(page.locator('#plans')).toContainText('page objects and API client');
+    await expect(page.locator('#plans')).toHaveCount(0);
     await expect(page.locator('.readme-section')).toBeVisible();
     await expect(page.locator('.hero-image')).toHaveAttribute('src', /qa-pipeline\.svg$/);
   });
@@ -220,7 +219,7 @@ test.describe('QA Pipeline Demo', () => {
     await expect(code).toContainText('async deleteCard(cardText: string): Promise<void> {');
     await page.getByRole('tab', { name: 'login.page.ts' }).click();
     await expect(code).toContainText("await this.page.goto('/login');");
-    await expect(code).toContainText("this.page.getByText('Register', { exact: true })");
+    await expect(code).toContainText("this.page.locator('app-login .toggle-mode').getByText('Register', { exact: true })");
     await page.getByRole('tab', { name: 'notifications.page.ts' }).click();
     await expect(code).toContainText("'Schedule Added Successfully!',");
     await expect(code).toContainText('Shown instead:');
@@ -265,9 +264,24 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.stepper li').nth(6)).toHaveClass(/active/);
     await expect(page.locator('.recorded')).toContainText('Recorded run, 2026-12-18');
     await expect(page.locator('.not-run')).toHaveCount(0);   // the uploaded flow is the sample the run used
+
+    // Coverage: each use case traced from the flow to its results, with the gaps listed.
+    const coverage = page.locator('table.coverage tbody tr');
+    await expect(coverage).toHaveCount(5);
+    await expect(coverage.filter({ hasText: 'UC1' })).toContainText('5 steps → 6');
+    await expect(coverage.filter({ hasText: 'UC2' })).toContainText('fail');
+    await expect(page.locator('.gaps-list')).toContainText('UC4 alternate flow has no UI journey');
+    await expect(page.locator('.gaps-list')).toContainText('UC5 API check fails: A customer adds a window → 403');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /coverage\.md/ }).click()]);
+    const file = path.join(os.tmpdir(), 'pw-coverage.md');
+    await download.saveAs(file);
+    const md = fs.readFileSync(file, 'utf8');
+    expect(md).toContain('# Coverage of UseCaseFlow_Booking.md');
+    expect(md).toContain('5 use cases · 16 main-flow steps · 10 API checks');
+    expect(md).toContain('- **UC4**: alternate flow has no UI journey');
     await expect(page.locator('.doc-meta')).toContainText('UI journeys: 4 of 5 pass');
     await expect(page.locator('.doc-meta')).toContainText('API checks: 8 of 10 pass');
-    await expect(page.locator('table.report')).toContainText('never says the customer enters their name');
+    await expect(page.locator('table.report').first()).toContainText('never says the customer enters their name');
     await expect(page.locator('.findings')).toContainText('Who manages availability');
     await expect(page.locator('.results li[data-status="fail"]')).toHaveCount(3);
     await expect(page.locator('.toast').last()).toContainText('UI journeys: 4 of 5 pass; API checks: 8 of 10 pass');
@@ -332,6 +346,9 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.not-run')).toContainText('This run was recorded for the sample flow.');
     await expect(page.locator('.not-run')).toContainText('Your flow adds UC6 and changes 1 step in UC1');
     await expect(page.locator('.toast').last()).toContainText('This run was recorded for the sample flow');
+    await expect(page.locator('table.coverage tbody tr').filter({ hasText: 'UC6' })).toContainText('not run');
+    await expect(page.locator('.gaps-list')).toContainText('UC6 new: not run yet');
+    await expect(page.locator('.gaps-list')).toContainText('UC1 changed since the run: not run');
 
     await page.getByRole('button', { name: 'Send it for review' }).click();
     await expect(page.locator('.checks li').nth(2)).toContainText('not verified for your flow');

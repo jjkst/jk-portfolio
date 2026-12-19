@@ -52,3 +52,34 @@
   </ul>
   <p class="footnote">Reproduce it in <code>{{ s.repo }}</code>: <code>{{ s.command }}</code></p>
 }
+
+@if (coverage().length) {
+  <h4 class="sub">Coverage of the use-case flow</h4>
+  <div class="table-scroll">
+    <table class="report coverage">
+      <thead>
+        <tr><th>Use case</th><th>Main flow → test case</th><th>UI steps<br/><small>generated / person</small></th><th>UI journey</th><th>API checks</th><th>API steps<br/><small>generated / person</small></th><th>API results</th></tr>
+      </thead>
+      <tbody>
+        @for (c of coverage(); track c.useCase) {
+          <tr>
+            <td><strong>{{ c.useCase }}</strong> {{ c.title }}</td>
+            <td>{{ c.flowSteps }} steps &rarr; {{ c.testCaseSteps }}</td>
+            <td>{{ c.uiGenerated }} / {{ c.uiByPerson }}</td>
+            <td><span class="result" [attr.data-result]="c.uiResult">{{ c.uiResult }}</span></td>
+            <td>{{ c.apiChecks }}</td>
+            <td>{{ c.apiGenerated }} / {{ c.apiByPerson }}</td>
+            <td>{{ c.apiResults }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <ul class="gaps-list">
+    @for (c of coverage(); track c.useCase) {
+      @for (g of c.gaps; track $index) {
+        <li><strong>{{ c.useCase }}</strong> {{ g }}</li>
+      }
+    }
+  </ul>
+}

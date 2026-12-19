@@ -15,6 +15,22 @@ export interface RunReportView {
   }[];
 }
 
+/** One use case traced from the flow to its results. */
+export interface CoverageView {
+  useCase: string;
+  title: string;
+  flowSteps: number;
+  testCaseSteps: number;
+  uiGenerated: number;
+  uiByPerson: number;
+  uiResult: string;
+  apiChecks: number;
+  apiGenerated: number;
+  apiByPerson: number;
+  apiResults: string;
+  gaps: string[];
+}
+
 /** Step 7 of the QA pipeline demo: what each run caught, what it found, and each suite's result. */
 @Component({
   selector: 'app-qa-run-report',
@@ -26,4 +42,6 @@ export class QaRunReportComponent {
   readonly report = input.required<RunReportView>();
   /** How the uploaded flow differs from the sample this run was recorded for; '' when it doesn't. */
   readonly notRun = input('');
+  /** Coverage of the reviewed use-case flow, from flow to results. */
+  readonly coverage = input<CoverageView[]>([]);
 }

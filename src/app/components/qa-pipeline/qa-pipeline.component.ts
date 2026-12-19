@@ -19,6 +19,24 @@ interface UseCase {
   flow: FlowStep[];
   /** The use case's **API checks**: "Actor does something → what the API answers". */
   api: FlowStep[];
+  /** "**Alternate flow:** …" lines: not turned into journeys, so the coverage report lists them. */
+  alternates: string[];
+}
+
+/** One use case traced from the flow to its results, for the coverage report (step 7). */
+interface CoverageRow {
+  useCase: string;
+  title: string;
+  flowSteps: number;
+  testCaseSteps: number;
+  uiGenerated: number;
+  uiByPerson: number;
+  uiResult: string;
+  apiChecks: number;
+  apiGenerated: number;
+  apiByPerson: number;
+  apiResults: string;
+  gaps: string[];
 }
 
 interface TestStep {
@@ -55,11 +73,13 @@ interface StepBinding {
 }
 
 /** The UI map scripts/extract-ui-map.mjs builds from the Ruku Bookings source. */
-interface UiItem { text: string; source: string; }
+interface UiItem { text: string; source: string; container?: string | null; }
 interface UiField { label: string; control: string; type: string; required?: boolean; source: string; }
 interface UiGrid { label: string; css: string; source: string; }
 interface UiScreen {
   name: string;
+  /** The component's host element, e.g. app-login. */
+  selector?: string | null;
   title: string;
   open: { tab?: string; route: string; source?: string } | null;
   fields: UiField[];
@@ -316,6 +336,75 @@ export class QaPipelineComponent {
     if (c.changed.length) parts.push(`changes ${c.changedSteps} ${c.changedSteps === 1 ? 'step' : 'steps'} in ${this.joinWords(c.changed)}`);
     if (c.removed.length) parts.push(`removes ${this.joinWords(c.removed)}`);
     return `Your flow ${this.joinWords(parts)}`;
+  });
+
+  /** Each use case traced from the flow through test cases, journeys, wiring and results. */
+  readonly coverage = computed<CoverageRow[]>(() => {
+    const useCases = this.reviewedUseCases();
+    if (useCases.length === 0 || !this.uiMap() || !this.apiMap()) return [];
+    const report = this.runReport();
+    const changes = this.flowChanges();
+    const notRun = new Set([...(changes?.added ?? []), ...(changes?.changed ?? [])]);
+    const uiWiring = new Map(this.wiring().map(w => [`${w.binding.keyword} ${w.binding.pattern}`, w]));
+    const apiWiring = new Map(this.apiWiring().map(w => [`${w.binding.keyword} ${w.binding.pattern}`, w]));
+    const tally = (steps: FeatureStep[], wiring: Map<string, WiredStep>) => {
+      const statuses = steps.map(st => wiring.get(`${st.keyword} ${this.toPattern(st.text).pattern}`)?.status);
+      return { generated: statuses.filter(x => x === 'wired').length, byPerson: statuses.filter(x => x && x !== 'wired').length };
+    };
+
+    return useCases.map(u => {
+      const ui = tally(this.featureSteps().filter(st => st.useCase === u.id), uiWiring);
+      const api = tally(this.apiFeatureSteps().filter(st => st.useCase === u.id), apiWiring);
+      const uiRecorded = report?.suites.find(su => /ui/i.test(su.name))?.results.find(r => r.useCase === u.id);
+      const apiRecorded = report?.suites.find(su => /api/i.test(su.name))?.results.filter(r => r.useCase === u.id) ?? [];
+      const ran = !!report && !notRun.has(u.id);
+
+      const uiResult = !report ? 'no run yet' : !ran || !uiRecorded ? 'not run' : uiRecorded.status === 'pass' ? 'pass' : 'fail';
+      const apiPass = apiRecorded.filter(r => r.status === 'pass').length;
+      const apiResults = !report ? 'no run yet' : !ran || apiRecorded.length === 0 ? (u.api.length ? 'not run' : '–')
+        : `${apiPass} of ${apiRecorded.length} pass`;
+
+      const gaps: string[] = [];
+      for (const a of u.alternates) gaps.push(`alternate flow has no UI journey: "${a}"`);
+      if (u.api.length === 0) gaps.push('no API checks');
+      if (report && !ran) gaps.push(changes?.added.includes(u.id) ? 'new: not run yet' : 'changed since the run: not run');
+      if (ran && uiResult === 'fail') gaps.push(`UI journey fails${uiRecorded?.reason ? `: ${uiRecorded.reason}` : ''}`);
+      if (ran) for (const r of apiRecorded.filter(r => r.status !== 'pass')) gaps.push(`API check fails: ${r.title}${r.reason ? ` (${r.reason})` : ''}`);
+
+      return {
+        useCase: u.id, title: u.title, flowSteps: u.flow.length,
+        testCaseSteps: (u.preconditions ? 1 : 0) + u.flow.length,
+        uiGenerated: ui.generated, uiByPerson: ui.byPerson, uiResult,
+        apiChecks: u.api.length, apiGenerated: api.generated, apiByPerson: api.byPerson, apiResults,
+        gaps
+      };
+    });
+  });
+
+  readonly coverageMarkdown = computed(() => {
+    const rows = this.coverage();
+    if (rows.length === 0) return '';
+    const total = (f: (r: CoverageRow) => number) => rows.reduce((n, r) => n + f(r), 0);
+    return [
+      `# Coverage of ${this.uploadedName() || 'the use-case flow'}`,
+      '',
+      `${rows.length} use cases · ${total(r => r.flowSteps)} main-flow steps · ${total(r => r.apiChecks)} API checks · ` +
+        `${total(r => r.gaps.length)} gaps.`,
+      '',
+      'Each use case traced from the reviewed flow to its test case, UI journey, API checks and the recorded run.',
+      `Step bodies: generated by the pipeline (step 6) / written by a person.`,
+      '',
+      '| Use case | Main flow → test case | UI step bodies | UI journey | API checks | API step bodies | API results |',
+      '|---|---|---|---|---|---|---|',
+      ...rows.map(r => `| ${r.useCase} ${r.title} | ${r.flowSteps} steps → ${r.testCaseSteps} | ${r.uiGenerated} / ${r.uiByPerson} | ${r.uiResult} | ${r.apiChecks} | ${r.apiGenerated} / ${r.apiByPerson} | ${r.apiResults} |`),
+      '',
+      '## Gaps',
+      '',
+      ...(rows.some(r => r.gaps.length)
+        ? rows.flatMap(r => r.gaps.map(g => `- **${r.useCase}**: ${g}`))
+        : ['None.']),
+      ''
+    ].join('\n');
   });
 
   readonly allResults = computed(() => (this.runReport()?.suites ?? []).flatMap(s => s.results));
@@ -591,6 +680,10 @@ export class QaPipelineComponent {
     return words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
   }
 
+  downloadCoverage(): void {
+    this.download(this.coverageMarkdown(), 'coverage.md', 'text/markdown');
+  }
+
   suitePasses(suite: RunSuite): number {
     return suite.results.filter(r => r.status === 'pass').length;
   }
@@ -653,7 +746,7 @@ export class QaPipelineComponent {
 
       const heading = /^##\s+(UC\d+)\s*[—–:-]\s*(.+)$/.exec(line);
       if (heading) {
-        current = { id: heading[1], title: this.clean(heading[2]), preconditions: '', depth: 'regression', priority: 2, flow: [], api: [] };
+        current = { id: heading[1], title: this.clean(heading[2]), preconditions: '', depth: 'regression', priority: 2, flow: [], api: [], alternates: [] };
         useCases.push(current);
         inFlow = false;
         inApi = false;
@@ -662,6 +755,14 @@ export class QaPipelineComponent {
       if (!current) continue;
       if (/^#{1,2}\s/.test(line)) {                // next top-level section ends the use case
         current = null;
+        continue;
+      }
+
+      const alternate = /^\*\*Alternate flows?:\*\*\s*(.+)$/i.exec(line);
+      if (alternate) {
+        current.alternates.push(this.clean(alternate[1]));
+        inFlow = false;
+        inApi = false;
         continue;
       }
 
@@ -1563,8 +1664,12 @@ export class QaPipelineComponent {
 
     for (const l of screen.links) {
       const name = `${this.camel(l.text)}Link`;
-      // An <a> with (click) and no href has no link role, so match it by its exact text.
-      locator(name, `this.page.getByText(${this.ts(l.text)}, { exact: true })`, `${l.source} (no href, so matched by text)`);
+      // An <a> with (click) and no href has no link role, so match it by its exact text, inside the element
+      // that encloses it: a screen can contain the site header, which shows some of the same text.
+      const within = [screen.selector, l.container ? `.${l.container}` : ''].filter(Boolean).join(' ');
+      const scope = within ? `this.page.locator(${this.ts(within)})` : 'this.page';
+      locator(name, `${scope}.getByText(${this.ts(l.text)}, { exact: true })`,
+        `${l.source} (no href, so matched by text${within ? `, within ${within}` : ''})`);
       method(`click${this.pascal(l.text)}Link(): Promise<void>`, [`await this.${name}.click();`]);
     }
 

@@ -52,6 +52,26 @@ function assignedStrings(ts, field) {
   return out;
 }
 
+/**
+ * The first class of the nearest element that encloses position `index` in a template, e.g.
+ * "toggle-mode" for the Register link. Text matches are scoped to it, because a screen can contain
+ * other components (the login screen contains the site header, which also says "Sign In").
+ */
+function containerClass(template, index) {
+  const VOID = new Set(['input', 'img', 'br', 'hr', 'meta', 'link']);
+  const open = [];
+  for (const t of template.slice(0, index).matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g)) {
+    const [, closing, tag, attrs, selfClosing] = t;
+    if (closing) {
+      const at = open.map(o => o.tag).lastIndexOf(tag);
+      if (at !== -1) open.length = at;
+    } else if (!selfClosing && !VOID.has(tag.toLowerCase())) {
+      open.push({ tag, cls: /\bclass="([^"]+)"/.exec(attrs)?.[1]?.split(/\s+/)[0] ?? null });
+    }
+  }
+  return [...open].reverse().find(o => o.cls)?.cls ?? null;
+}
+
 function extractScreen(screen, tabs) {
   const html = read(screen.dir, 'html');
   const ts = read(screen.dir, 'ts');
@@ -108,7 +128,7 @@ function extractScreen(screen, tabs) {
 
   const links = [];
   for (const m of html.text.matchAll(/<a\s[^>]*\(click\)="[^"]+"[^>]*>([^<]+)<\/a>/g)) {
-    links.push({ text: squash(m[1]), source: cite(html.file, html.text, m.index) });
+    links.push({ text: squash(m[1]), container: containerClass(html.text, m.index), source: cite(html.file, html.text, m.index) });
   }
 
   const cardMatch = /<app-horizontal-card-list[\s\S]*?<\/app-horizontal-card-list>/.exec(html.text);
@@ -125,8 +145,11 @@ function extractScreen(screen, tabs) {
   }
 
   const tab = tabs[folder];
+  // The component's host element; links are matched inside it (and inside their own container).
+  const selector = /selector:\s*'([^']+)'/.exec(ts.text)?.[1] ?? null;
   return {
     name: screen.name,
+    selector,
     title: tab?.tab ?? screen.name.replace(/([a-z])([A-Z])/g, '$1 $2'),
     open: screen.open ?? (tab ? { tab: tab.tab, route: tab.route, source: tab.source } : null),
     fields,
