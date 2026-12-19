@@ -103,3 +103,17 @@ table.report {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.not-run {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 1rem;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.88rem;
+
+  .material-icons { font-size: 20px; }
+}

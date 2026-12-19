@@ -1,10 +1,11 @@
 <section class="pipeline" id="demo">
   <header class="pipeline-head">
     <p class="pipeline-eyebrow">Interactive demo &bull; runs entirely in your browser</p>
-    <h2>From a repo and a spec to ADO test cases &mdash; with a human in the middle.</h2>
+    <h2>From a repo and a spec to UI and API automation &mdash; with a human in the middle.</h2>
     <p class="pipeline-sub">
       Requirements rot, code drifts, and the gap between them becomes a defect no one wrote a test for.
-      This pipeline mines both, puts the difference in front of a human, and only then writes the tests.
+      This pipeline mines both, puts the difference in front of a human, and only then writes the tests:
+      ADO test cases, UI journeys in TypeScript and API checks in C#, run against the real app.
     </p>
   </header>
 
@@ -59,7 +60,9 @@
       <div class="stage">
         <h3>1 &middot; Point it at a codebase and the documents that describe it</h3>
         <p class="stage-note">
-          The demo uses a fixed sample so nothing you own leaves your machine.
+          The demo loads a fixed sample, a use-case flow written beforehand from the Ruku Bookings code
+          and its documents, so nothing you own leaves your machine. In the full pipeline this step reads
+          your repository and documents.
         </p>
 
         <div class="input-grid">
@@ -81,8 +84,8 @@
           </div>
         </div>
 
-        <button class="cta-button" (click)="mineUseCaseFlow()" [disabled]="mining()">
-          {{ mining() ? 'Mining source and documents…' : 'Generate the use-case flow' }}
+        <button class="cta-button" (click)="loadSampleFlow()" [disabled]="mining()">
+          {{ mining() ? 'Loading the sample…' : 'Load the sample use-case flow' }}
         </button>
 
         @if (parseError()) {
@@ -411,7 +414,7 @@
           <span class="chip">{{ report.bindingPatternsChanged }} of {{ report.bindingPatterns }} generated patterns changed</span>
         </div>
 
-        <app-qa-run-report [report]="report" />
+        <app-qa-run-report [report]="report" [notRun]="flowChangeSummary()" />
 
         <div class="stage-actions">
           <button class="cta-button" (click)="openMergeGate()">Send it for review</button>
@@ -432,7 +435,8 @@
         </p>
 
         <app-qa-merge-gate [checks]="mergeChecks()" [reviewed]="reviewed()" [ready]="mergeReady()"
-                           [failingUseCases]="failingUseCases()" (reviewedChange)="reviewed.set($event)" />
+                           [failingUseCases]="failingUseCases()" [notRun]="!!flowChanges()"
+                           (reviewedChange)="reviewed.set($event)" />
 
         <div class="stage-actions">
           <button class="cta-button" (click)="merge()" [disabled]="!mergeReady()">Merge</button>

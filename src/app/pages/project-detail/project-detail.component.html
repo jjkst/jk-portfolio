@@ -37,6 +37,14 @@
   </header>
 
   <main class="project-main">
+    <!-- Projects with an interactive demo show it first, then the README. -->
+    <ng-container *ngIf="project.Demo === 'qa-pipeline'">
+      <section class="demo-section">
+        <app-qa-pipeline></app-qa-pipeline>
+      </section>
+      <app-qa-pipeline-pitch></app-qa-pipeline-pitch>
+    </ng-container>
+
     <section class="readme-section">
       <div class="readme-card">
         <div class="readme-body">

@@ -18,6 +18,8 @@ export class QaMergeGateComponent {
   readonly reviewed = input(false);
   readonly ready = input(false);
   readonly failingUseCases = input<string[]>([]);
+  /** True when the uploaded flow differs from the sample the recorded run used. */
+  readonly notRun = input(false);
   readonly reviewedChange = output<boolean>();
 
   onReviewed(event: Event): void {

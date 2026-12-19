@@ -9,10 +9,12 @@ import { FooterComponent } from '../../components/footer/footer.component';
 import { ProjectService } from '../../services/project.service';
 import { GithubService } from '../../services/github.service';
 import { Project } from '../../models/project.model';
+import { QaPipelineComponent } from '../../components/qa-pipeline/qa-pipeline.component';
+import { QaPipelinePitchComponent } from '../../components/qa-pipeline-pitch/qa-pipeline-pitch.component';
 
 @Component({
   selector: 'app-project-detail',
-  imports: [HeaderComponent, FooterComponent, RouterLink, NgIf, NgFor, AsyncPipe, MarkdownComponent],
+  imports: [HeaderComponent, FooterComponent, RouterLink, NgIf, NgFor, AsyncPipe, MarkdownComponent, QaPipelineComponent, QaPipelinePitchComponent],
   templateUrl: './project-detail.component.html',
   styleUrl: './project-detail.component.scss'
 })
@@ -45,7 +47,8 @@ export class ProjectDetailComponent implements OnInit {
           FileName: body?.FileName ?? '',
           Github: body?.Github,
           Webpage: body?.Webpage,
-          readmeExcludeSections: body?.readmeExcludeSections
+          readmeExcludeSections: body?.readmeExcludeSections,
+          Demo: body?.Demo
         } as Project;
       }),
       tap(project => {

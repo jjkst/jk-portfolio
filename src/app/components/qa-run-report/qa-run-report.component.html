@@ -1,3 +1,13 @@
+@if (notRun()) {
+  <p class="not-run" role="status">
+    <span class="material-icons" aria-hidden="true">warning</span>
+    <span>
+      <strong>This run was recorded for the sample flow.</strong> {{ notRun() }}, which haven't been run
+      against the app, so the results below don't cover them.
+    </span>
+  </p>
+}
+
 <h4 class="sub">What each run caught</h4>
 <div class="table-scroll">
   <table class="report">

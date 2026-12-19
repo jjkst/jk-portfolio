@@ -1,0 +1,10 @@
+flowchart TB
+    subgraph R1["Specify and review"]
+        direction LR
+        A[1 · Use-case flow<br/>main flows + API checks] --> B{2 · Human review<br/>blocking gate} --> C[3 · Test cases<br/>CSV + Gherkin] --> D[4 · Feature files<br/>UI + API]
+    end
+    subgraph R2["Generate, run and merge"]
+        direction LR
+        E[5 · Step definitions<br/>TypeScript + C#] --> F[6 · Page objects<br/>+ API client, wired] --> G[7 · Run and fix<br/>against the real app] --> H{8 · Review<br/>and merge}
+    end
+    R1 -- approved flow --> R2

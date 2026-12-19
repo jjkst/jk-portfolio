@@ -18,6 +18,9 @@
     Ready to merge.
   } @else {
     Merge blocked until every check above holds.
+    @if (notRun()) {
+      Your flow's changes haven't been run against the app yet.
+    }
     @if (failingUseCases().length) {
       {{ failingUseCases().join(' and ') }} fail on real app findings &mdash; open until they're fixed or decided.
     }

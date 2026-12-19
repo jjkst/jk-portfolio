@@ -1,5 +1,15 @@
 [
   {
+    "Id": 9,
+    "Title": "QA Pipeline: Use-Case Flow to Automation",
+    "Subtitle": "From a reviewed use-case flow to UI journeys in TypeScript and API checks in C#, run against the real app",
+    "Type": "Test Automation",
+    "TechStack": "Playwright, TypeScript, playwright-bdd, Reqnroll, C#, Gherkin, Azure DevOps, Claude",
+    "FileName": "qa-pipeline.svg",
+    "Github": "https://github.com/jjkst/ruku-bookings-e2e",
+    "Demo": "qa-pipeline"
+  },
+  {
     "Id": 1,
     "Title": "Playwright, Typescript and Cucumber framework",
     "Subtitle": "End to End UI Automation Test Suite",

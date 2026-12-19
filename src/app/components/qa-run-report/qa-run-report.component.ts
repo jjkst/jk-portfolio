@@ -24,4 +24,6 @@ export interface RunReportView {
 })
 export class QaRunReportComponent {
   readonly report = input.required<RunReportView>();
+  /** How the uploaded flow differs from the sample this run was recorded for; '' when it doesn't. */
+  readonly notRun = input('');
 }

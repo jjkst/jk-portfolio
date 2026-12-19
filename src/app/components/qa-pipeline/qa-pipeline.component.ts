@@ -282,6 +282,42 @@ export class QaPipelineComponent {
   });
   readonly locatorCount = computed(() => this.pageObjects().reduce((n, p) => n + p.locators, 0));
   readonly pageObjectCount = computed(() => this.pageObjects().filter(p => p.name.endsWith('.page.ts')).length);
+  /** What the uploaded flow changes compared with the sample the recorded run (step 7) used. */
+  readonly flowChanges = computed(() => {
+    const uploaded = this.reviewedUseCases();
+    if (uploaded.length === 0 || !this.doc()) return null;
+    const sample = this.parseUseCases(this.doc());
+    const steps = (u: UseCase) => [u.preconditions, ...u.flow, ...u.api].map(x => typeof x === 'string' ? x : `${x.when} → ${x.then}`);
+
+    const added = uploaded.filter(u => !sample.some(x => x.id === u.id)).map(u => u.id);
+    const removed = sample.filter(x => !uploaded.some(u => u.id === x.id)).map(x => x.id);
+    const changed: string[] = [];
+    let changedSteps = 0;
+    for (const u of uploaded) {
+      const before = sample.find(x => x.id === u.id);
+      if (!before) continue;
+      const a = steps(u), b = steps(before);
+      let differences = 0;
+      for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) differences++;
+      if (differences > 0) {
+        changed.push(u.id);
+        changedSteps += differences;
+      }
+    }
+    return added.length || removed.length || changed.length ? { added, removed, changed, changedSteps } : null;
+  });
+
+  /** "Your flow adds UC6 and changes 1 step in UC1", or '' when the uploaded flow is the sample. */
+  readonly flowChangeSummary = computed(() => {
+    const c = this.flowChanges();
+    if (!c) return '';
+    const parts: string[] = [];
+    if (c.added.length) parts.push(`adds ${this.joinWords(c.added)}`);
+    if (c.changed.length) parts.push(`changes ${c.changedSteps} ${c.changedSteps === 1 ? 'step' : 'steps'} in ${this.joinWords(c.changed)}`);
+    if (c.removed.length) parts.push(`removes ${this.joinWords(c.removed)}`);
+    return `Your flow ${this.joinWords(parts)}`;
+  });
+
   readonly allResults = computed(() => (this.runReport()?.suites ?? []).flatMap(s => s.results));
   readonly passCount = computed(() => this.allResults().filter(r => r.status === 'pass').length);
   readonly failing = computed(() => this.allResults().filter(r => r.status !== 'pass'));
@@ -304,11 +340,13 @@ export class QaPipelineComponent {
       },
       {
         label: 'Every UI journey and API check passes against the real app',
-        ok: !!report && this.failing().length === 0,
-        detail: report
-          ? `${this.passCount()} of ${this.allResults().length} pass` +
-            (this.failing().length ? `; failing: ${this.failingUseCases().join(', ')}` : '')
-          : 'no run yet'
+        ok: !!report && this.failing().length === 0 && !this.flowChanges(),
+        detail: !report
+          ? 'no run yet'
+          : this.flowChanges()
+            ? `not verified for your flow: the run was recorded for the sample (${this.passCount()} of ${this.allResults().length} pass there)`
+            : `${this.passCount()} of ${this.allResults().length} pass` +
+              (this.failing().length ? `; failing: ${this.failingUseCases().join(', ')}` : '')
       },
       {
         label: 'A person has reviewed the generated and wired code',
@@ -343,7 +381,7 @@ export class QaPipelineComponent {
   }
 
   // ── Step 1 → 2 ───────────────────────────────────────────
-  async mineUseCaseFlow(): Promise<void> {
+  async loadSampleFlow(): Promise<void> {
     if (!this.isBrowser || this.mining()) return;
 
     this.mining.set(true);
@@ -352,7 +390,7 @@ export class QaPipelineComponent {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       this.doc.set(await response.text());
       this.stage.set(2);
-      this.notify('info', 'Use-case flow written',
+      this.notify('info', 'Sample use-case flow loaded',
         `${this.useCaseCount()} use cases, ${this.flowStepCount()} main-flow steps and ` +
         `${this.conflictCount()} places where the documents and the code disagree. ` +
         'Download it, settle those, and upload your copy: nothing after this runs until you do.');
@@ -502,6 +540,12 @@ export class QaPipelineComponent {
       const summary = report.suites
         .map(s => `${s.name}: ${s.results.filter(r => r.status === 'pass').length} of ${s.results.length} pass`)
         .join('; ');
+      if (this.flowChanges()) {
+        this.notify('warn', 'This run was recorded for the sample flow',
+          `${this.flowChangeSummary()}, and those haven't been run against the app. ` +
+          `The results below are the sample's: ${summary}.`);
+        return;
+      }
       this.notify(failing.length ? 'warn' : 'success', 'Ran against the real app',
         `${summary}. ${report.runs.filter(r => r.kind === 'generator').length} generator faults and ` +
         `${report.runs.filter(r => r.kind === 'flow').length} gap in the use-case flow were fixed at the source; ` +
@@ -543,6 +587,10 @@ export class QaPipelineComponent {
   }
 
   // ── Toasts: say what just happened, and what to do next ──
+  private joinWords(words: string[]): string {
+    return words.length <= 1 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
+  }
+
   suitePasses(suite: RunSuite): number {
     return suite.results.filter(r => r.status === 'pass').length;
   }

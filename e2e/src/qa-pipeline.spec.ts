@@ -5,12 +5,23 @@ import * as path from 'path';
 
 test.describe('QA Pipeline Demo', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/project/9');
   });
 
-  test('should display the pipeline hero and demo section', async ({ page }) => {
-    await expect(page.locator('.pipeline-hero h1')).toContainText('disagree');
+  test('should show the demo on the QA pipeline project page, with the pitch and README', async ({ page }) => {
+    await expect(page.locator('.project-header h1')).toHaveText('QA Pipeline: Use-Case Flow to Automation');
     await expect(page.locator('app-qa-pipeline')).toBeVisible();
+    await expect(page.locator('.why-gate h2')).toHaveText('Why the use-case flow is the whole point');
+    await expect(page.locator('.why-gate')).toContainText('one booking per slot');
+    await expect(page.locator('#plans .plan')).toHaveCount(2);
+    await expect(page.locator('#plans')).toContainText('page objects and API client');
+    await expect(page.locator('.readme-section')).toBeVisible();
+    await expect(page.locator('.hero-image')).toHaveAttribute('src', /qa-pipeline\.svg$/);
+  });
+
+  test('should list the QA pipeline first among the test automation projects', async ({ page }) => {
+    await page.goto('/projects');
+    await expect(page.locator('.card-grid mat-card-title').first()).toHaveText('QA Pipeline: Use-Case Flow to Automation');
   });
 
   test('should start on stage 1 with the sample inputs', async ({ page }) => {
@@ -21,7 +32,7 @@ test.describe('QA Pipeline Demo', () => {
   });
 
   test('should reveal the review gate after generating the flow', async ({ page }) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
 
     await expect(page.locator('.doc-preview')).toBeVisible();
     await expect(page.locator('.doc-preview')).toContainText('Booking — Use-Case Flow');
@@ -32,7 +43,7 @@ test.describe('QA Pipeline Demo', () => {
 
     // A toast says what just happened and what to do next.
     const toast = page.locator('.toast').last();
-    await expect(toast).toContainText('Use-case flow written');
+    await expect(toast).toContainText('Sample use-case flow loaded');
     await expect(toast).toContainText('5 use cases, 16 main-flow steps');
     await toast.getByRole('button', { name: 'Dismiss' }).click();
     await expect(page.locator('.toast')).toHaveCount(0);
@@ -42,7 +53,7 @@ test.describe('QA Pipeline Demo', () => {
   });
 
   test('should round-trip the doc and generate an ADO-shaped CSV', async ({ page }, testInfo) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
 
     // Download the markdown the way a reviewer would.
     const mdDownload = await Promise.all([
@@ -114,7 +125,7 @@ test.describe('QA Pipeline Demo', () => {
   });
 
   test('should generate the UI and API feature files from the use-case flow', async ({ page }, testInfo) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
 
@@ -161,7 +172,7 @@ test.describe('QA Pipeline Demo', () => {
   });
 
   test('should generate step definitions in TypeScript for the UI and C# for the API', async ({ page }) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
     await page.getByRole('button', { name: 'Generate the step definitions' }).click();
@@ -186,7 +197,7 @@ test.describe('QA Pipeline Demo', () => {
   });
 
   test('should generate page objects, an API client, and wire both suites', async ({ page }) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
     await page.getByRole('button', { name: 'Generate the step definitions' }).click();
@@ -240,7 +251,7 @@ test.describe('QA Pipeline Demo', () => {
   });
 
   test('should continue past page objects to the recorded run and a merge gate that holds', async ({ page }) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await expect(page.locator('.toast').last()).toContainText('5 test cases with 21 steps');
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
@@ -253,6 +264,7 @@ test.describe('QA Pipeline Demo', () => {
     await page.getByRole('button', { name: 'See it run against the app' }).click();
     await expect(page.locator('.stepper li').nth(6)).toHaveClass(/active/);
     await expect(page.locator('.recorded')).toContainText('Recorded run, 2026-12-18');
+    await expect(page.locator('.not-run')).toHaveCount(0);   // the uploaded flow is the sample the run used
     await expect(page.locator('.doc-meta')).toContainText('UI journeys: 4 of 5 pass');
     await expect(page.locator('.doc-meta')).toContainText('API checks: 8 of 10 pass');
     await expect(page.locator('table.report')).toContainText('never says the customer enters their name');
@@ -280,7 +292,7 @@ test.describe('QA Pipeline Demo', () => {
     const docPath = path.join(os.tmpdir(), 'pw-flow-without-name.md');
     fs.writeFileSync(docPath, withoutName);
 
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles(docPath);
     await page.getByRole('button', { name: 'Generate the feature file' }).click();
     await page.getByRole('button', { name: 'Generate the step definitions' }).click();
@@ -291,8 +303,43 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.toast').last()).toContainText('a required field empty: fix the use-case flow');
   });
 
+  test('should say when the uploaded flow differs from the one the recorded run used', async ({ page }) => {
+    // One reworded step in UC1, and a new UC6.
+    const sample = fs.readFileSync('public/samples/UseCaseFlow_Booking.md', 'utf8');
+    const edited = sample
+      .replace('3. Customer picks Website Audit →', '3. Customer taps Website Audit →')
+      .replace('## Documents vs. Implementation', `## UC6 — Customer books two slots on one day
+
+**Preconditions:** the customer has a 9 AM booking on 15 Jan for Website Audit.
+
+**Main flow**
+1. Customer picks 15 Jan and Website Audit → only 10 AM is offered.
+
+---
+
+## Documents vs. Implementation`);
+    expect(edited).not.toBe(sample);
+    const docPath = path.join(os.tmpdir(), 'pw-flow-edited.md');
+    fs.writeFileSync(docPath, edited);
+
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
+    await page.locator('.file-drop input[type="file"]').setInputFiles(docPath);
+    await page.getByRole('button', { name: 'Generate the feature file' }).click();
+    await page.getByRole('button', { name: 'Generate the step definitions' }).click();
+    await page.getByRole('button', { name: 'Generate the page objects' }).click();
+    await page.getByRole('button', { name: 'See it run against the app' }).click();
+
+    await expect(page.locator('.not-run')).toContainText('This run was recorded for the sample flow.');
+    await expect(page.locator('.not-run')).toContainText('Your flow adds UC6 and changes 1 step in UC1');
+    await expect(page.locator('.toast').last()).toContainText('This run was recorded for the sample flow');
+
+    await page.getByRole('button', { name: 'Send it for review' }).click();
+    await expect(page.locator('.checks li').nth(2)).toContainText('not verified for your flow');
+    await expect(page.locator('.merge-status')).toContainText("Your flow's changes haven't been run against the app yet.");
+  });
+
   test('should reject a file with no use cases', async ({ page }) => {
-    await page.getByRole('button', { name: 'Generate the use-case flow' }).click();
+    await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
 
     const emptyPath = path.join(os.tmpdir(), 'pw-empty-doc.md');
     fs.writeFileSync(emptyPath, '# Booking\n\nNothing useful here.\n');
