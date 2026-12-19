@@ -5,7 +5,6 @@ import { ProjectsComponent } from '../../components/projects/projects.component'
 import { HeaderComponent } from '../../components/header/header.component';
 import { FooterComponent } from '../../components/footer/footer.component';
 import { QaPipelineComponent } from '../../components/qa-pipeline/qa-pipeline.component';
-import { QaPipelinePitchComponent } from '../../components/qa-pipeline-pitch/qa-pipeline-pitch.component';
 
 @Component({
   selector: 'app-home',
@@ -13,7 +12,6 @@ import { QaPipelinePitchComponent } from '../../components/qa-pipeline-pitch/qa-
   imports: [
     RouterLink,
     QaPipelineComponent,
-    QaPipelinePitchComponent,
     ProjectsComponent,
     HeaderComponent,
     FooterComponent,

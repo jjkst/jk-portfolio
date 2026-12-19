@@ -12,7 +12,7 @@ test.describe('Home Page', () => {
 
   test('should display the pipeline hero with heading', async ({ page }) => {
     await expect(page.locator('.pipeline-hero')).toBeVisible();
-    await expect(page.locator('.pipeline-hero h1')).toContainText('Your spec and your code');
+    await expect(page.locator('.pipeline-hero h1')).toContainText('Where the spec and');
   });
 
   test('should describe the whole pipeline in the hero', async ({ page }) => {
@@ -27,9 +27,8 @@ test.describe('Home Page', () => {
     await expect(page.locator('app-qa-pipeline')).toBeInViewport();
   });
 
-  test('should offer the plans to subscribe, but not the why section or skills', async ({ page }) => {
-    await expect(page.locator('#plans .plan')).toHaveCount(2);
-    await expect(page.locator('#plans')).toContainText('Join the waitlist');
+  test('should not offer plans, the why section or skills', async ({ page }) => {
+    await expect(page.locator('#plans')).toHaveCount(0);
     await expect(page.locator('.why-gate')).toHaveCount(0);
     await expect(page.locator('app-skills')).toHaveCount(0);
   });
