@@ -249,7 +249,7 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.skipped-ui li')).toHaveCount(6);
   });
 
-  test('should continue past page objects to the recorded run and a merge gate that holds', async ({ page }) => {
+  test('should continue past page objects to the recorded run and the pull request for the fix', async ({ page }) => {
     await page.getByRole('button', { name: 'Load the sample use-case flow' }).click();
     await page.locator('.file-drop input[type="file"]').setInputFiles('public/samples/UseCaseFlow_Booking.md');
     await expect(page.locator('.toast').last()).toContainText('5 test cases with 21 steps');
@@ -286,16 +286,21 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.results li[data-status="fail"]')).toHaveCount(3);
     await expect(page.locator('.toast').last()).toContainText('UI journeys: 4 of 5 pass; API checks: 8 of 10 pass');
 
-    // Step 8: approving the review does not override a failing check.
-    await page.getByRole('button', { name: 'Send it for review' }).click();
+    // Step 8: the fix, before and after, ending in a pull request. Nothing here merges.
+    await page.getByRole('button', { name: 'See the fix as a pull request' }).click();
     await expect(page.locator('.stepper li').nth(7)).toHaveClass(/active/);
-    const merge = page.getByRole('button', { name: 'Merge', exact: true });
-    await expect(merge).toBeDisabled();
-    await page.getByLabel("I've reviewed the generated and wired code").check();
+    await expect(page.locator('.recorded')).toContainText('Recorded run, 2026-12-22');
+    await expect(page.locator('.diff')).toContainText('Property("Id").CurrentValue = id');
+    const rows = page.locator('.before-after tbody tr');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText('5 of 5 pass');
+    await expect(rows.nth(1)).toContainText('9 of 10 pass');
     await expect(page.locator('.checks li.ok')).toHaveCount(3);
-    await expect(merge).toBeDisabled();
-    await expect(page.locator('.merge-status')).toContainText('UC2 and UC5 fail on real app findings');
-    await expect(page.locator('.toast').last()).toContainText('The merge is blocked');
+    await expect(page.locator('.still-open')).toContainText('UC5');
+    await expect(page.getByRole('link', { name: /Open the pull request/ }))
+      .toHaveAttribute('href', 'https://github.com/jjkst/RukuApiService/pull/1');
+    await expect(page.getByRole('button', { name: 'Merge', exact: true })).toHaveCount(0);
+    await expect(page.locator('.toast').last()).toContainText('The pipeline stops here');
   });
 
   test('should flag a form the flow submits with a required field empty, before anything runs', async ({ page }) => {
@@ -350,9 +355,9 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.gaps-list')).toContainText('UC6 new: not run yet');
     await expect(page.locator('.gaps-list')).toContainText('UC1 changed since the run: not run');
 
-    await page.getByRole('button', { name: 'Send it for review' }).click();
+    await page.getByRole('button', { name: 'See the fix as a pull request' }).click();
     await expect(page.locator('.checks li').nth(2)).toContainText('not verified for your flow');
-    await expect(page.locator('.merge-status')).toContainText("Your flow's changes haven't been run against the app yet.");
+    await expect(page.locator('app-qa-fix-pr .not-run')).toContainText("Your flow's changes haven't been run");
   });
 
   test('should reject a file with no use cases', async ({ page }) => {

@@ -48,8 +48,8 @@
     </li>
     <li [class.active]="stage() === 8">
       <span class="step-num">8</span>
-      <span class="step-label">Review and merge</span>
-      <span class="step-detail">Human gate</span>
+      <span class="step-label">Pull request</span>
+      <span class="step-detail">A person decides</span>
     </li>
   </ol>
 
@@ -417,7 +417,7 @@
         <app-qa-run-report [report]="report" [notRun]="flowChangeSummary()" [coverage]="coverage()" />
 
         <div class="stage-actions">
-          <button class="cta-button" (click)="openMergeGate()">Send it for review</button>
+          <button class="cta-button" (click)="openFixPr()">See the fix as a pull request</button>
           <button class="cta-button cta-outline" (click)="downloadCoverage()">
             <span class="material-icons">download</span>
             coverage.md
@@ -430,20 +430,24 @@
     }
 
     <!-- ── Stage 8 ─────────────────────────────────────── -->
-    @if (stage() === 8) {
+    @if (stage() === 8 ? runReport() : null; as report) {
       <div class="stage">
-        <h3>8 &middot; A person reviews it, and it merges only when every check holds</h3>
+        <h3>8 &middot; The fix becomes a pull request, and a person decides</h3>
         <p class="stage-note">
-          The last gate is a human one, but it can't be talked past: approving the review does not
-          override a failing check.
+          The pipeline stops here. It never merges its own work: the fix, its new test and the results
+          go into a pull request, left for a person to review and merge.
+        </p>
+        <p class="recorded">
+          <span class="material-icons" aria-hidden="true">history</span>
+          Recorded run, {{ report.fix.recordedOn }}. The pull request is real.
         </p>
 
-        <app-qa-merge-gate [checks]="mergeChecks()" [reviewed]="reviewed()" [ready]="mergeReady()"
-                           [failingUseCases]="failingUseCases()" [notRun]="!!flowChanges()"
-                           (reviewedChange)="reviewed.set($event)" />
+        <app-qa-fix-pr [fix]="report.fix" [checks]="fixChecks()" [notRun]="!!flowChanges()" />
 
         <div class="stage-actions">
-          <button class="cta-button" (click)="merge()" [disabled]="!mergeReady()">Merge</button>
+          <a class="cta-button" [href]="report.fix.pullRequest.url" target="_blank" rel="noopener">
+            Open the pull request ({{ report.fix.pullRequest.label }})
+          </a>
           <button class="link-button" (click)="backToRun()">Back to the run</button>
           <button class="link-button" (click)="reset()">Run it again</button>
         </div>

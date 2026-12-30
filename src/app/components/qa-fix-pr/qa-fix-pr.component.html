@@ -1,0 +1,46 @@
+@if (notRun()) {
+  <p class="not-run" role="status">
+    Your flow's changes haven't been run against the app. The fix and results below are the sample's.
+  </p>
+}
+
+<h4 class="sub">{{ fix().useCase }} &middot; {{ fix().title }}</h4>
+<p class="text"><strong>Cause:</strong> {{ fix().cause }}</p>
+<p class="text"><strong>Fix:</strong> {{ fix().change }}</p>
+
+<figure class="diff">
+  <figcaption>{{ fix().file }}</figcaption>
+  <pre tabindex="0" aria-label="The code change"><code>@for (line of fix().diff; track $index) {<span [class.added]="line.startsWith('+')">{{ line }}
+</span>}</code></pre>
+</figure>
+
+<h4 class="sub">Before and after</h4>
+<div class="table-scroll">
+  <table class="before-after">
+    <thead><tr><th>Suite</th><th>Without the fix</th><th>With the fix</th></tr></thead>
+    <tbody>
+      @for (r of fix().results; track r.suite) {
+        <tr>
+          <td>{{ r.suite }} @if (r.note) { <small>{{ r.note }}</small> }</td>
+          <td>{{ r.before }}</td>
+          <td><strong>{{ r.after }}</strong></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<h4 class="sub">What the reviewer sees</h4>
+<ul class="checks">
+  @for (c of checks(); track c.label) {
+    <li [class.ok]="c.ok">
+      <span class="material-icons" aria-hidden="true">{{ c.ok ? 'check_circle' : 'error_outline' }}</span>
+      <span>{{ c.label }} <small>{{ c.detail }}</small></span>
+      <span class="visually-hidden">{{ c.ok ? 'met' : 'not met' }}</span>
+    </li>
+  }
+</ul>
+
+@for (o of fix().stillOpen; track o.useCase) {
+  <p class="still-open"><strong>Still open, {{ o.useCase }}:</strong> {{ o.text }}</p>
+}

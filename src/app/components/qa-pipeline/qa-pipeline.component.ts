@@ -1,7 +1,7 @@
 import { Component, Inject, PLATFORM_ID, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { QaRunReportComponent } from '../qa-run-report/qa-run-report.component';
-import { QaMergeGateComponent } from '../qa-merge-gate/qa-merge-gate.component';
+import { FixView, QaFixPrComponent } from '../qa-fix-pr/qa-fix-pr.component';
 import { QaToastsComponent } from '../qa-toasts/qa-toasts.component';
 
 /** One numbered main-flow step, as the author wrote it: "Actor does X → what they see". */
@@ -157,6 +157,7 @@ interface RunReport {
   bindingPatternsChanged: number;
   runs: { run: string; failure: string; diagnosis: string; fixedIn: string; kind: string }[];
   findings: { useCase: string; title: string; finding: string; outcome: string; status: string }[];
+  fix: FixView;
 }
 
 interface Toast {
@@ -197,12 +198,12 @@ const CSV_NAME = 'TestCases_Booking.csv';
 @Component({
   selector: 'app-qa-pipeline',
   standalone: true,
-  imports: [QaRunReportComponent, QaMergeGateComponent, QaToastsComponent],
+  imports: [QaRunReportComponent, QaFixPrComponent, QaToastsComponent],
   templateUrl: './qa-pipeline.component.html',
   styleUrl: './qa-pipeline.component.scss'
 })
 export class QaPipelineComponent {
-  /** 1 input, 2 review gate, 3 test cases, 4 feature file, 5 step definitions, 6 page objects, 7 run and fix, 8 review and merge */
+  /** 1 input, 2 review gate, 3 test cases, 4 feature file, 5 step definitions, 6 page objects, 7 run and fix, 8 pull request for the fix */
   readonly stage = signal(1);
   readonly mining = signal(false);
   readonly doc = signal('');
@@ -222,7 +223,6 @@ export class QaPipelineComponent {
   readonly selectedPage = signal(0);
   readonly runReport = signal<RunReport | null>(null);
   readonly loadingRun = signal(false);
-  readonly reviewed = signal(false);
   readonly toasts = signal<Toast[]>([]);
   private toastId = 0;
 
@@ -412,39 +412,36 @@ export class QaPipelineComponent {
   readonly failing = computed(() => this.allResults().filter(r => r.status !== 'pass'));
   readonly failingUseCases = computed(() => [...new Set(this.failing().map(f => f.useCase))]);
 
-  /** The merge gate: every check must hold, and a person must approve. */
-  readonly mergeChecks = computed(() => {
+  /** What the pull request's reviewer sees. The last check is a person's call, not an automatic block. */
+  readonly fixChecks = computed(() => {
     const report = this.runReport();
-    const check = this.bindingCheck();
+    if (!report) return [];
+    const ui = this.bindingCheck();
+    const api = this.apiBindingCheck();
+    const open = report.fix.stillOpen.map(o => o.useCase);
     return [
       {
         label: 'Every feature step binds to exactly one step definition',
-        ok: check.ok && this.apiBindingCheck().ok,
-        detail: `UI ${check.steps} steps / ${check.bindings} definitions · API ${this.apiBindingCheck().steps} / ${this.apiBindingCheck().bindings}`
+        ok: ui.ok && api.ok,
+        detail: `UI ${ui.steps} steps / ${ui.bindings} definitions · API ${api.steps} / ${api.bindings}`
       },
       {
         label: 'Generated files were not edited by hand',
-        ok: !!report && report.bindingPatternsChanged === 0,
-        detail: report ? `${report.bindingPatternsChanged} of ${report.bindingPatterns} binding patterns changed` : 'no run yet'
+        ok: report.bindingPatternsChanged === 0,
+        detail: `${report.bindingPatternsChanged} of ${report.bindingPatterns} binding patterns changed`
       },
       {
-        label: 'Every UI journey and API check passes against the real app',
-        ok: !!report && this.failing().length === 0 && !this.flowChanges(),
-        detail: !report
-          ? 'no run yet'
-          : this.flowChanges()
-            ? `not verified for your flow: the run was recorded for the sample (${this.passCount()} of ${this.allResults().length} pass there)`
-            : `${this.passCount()} of ${this.allResults().length} pass` +
-              (this.failing().length ? `; failing: ${this.failingUseCases().join(', ')}` : '')
+        label: `${report.fix.useCase} passes in both suites with the fix`,
+        ok: !this.flowChanges(),
+        detail: this.flowChanges() ? 'not verified for your flow' : `recorded run, ${report.fix.recordedOn}`
       },
       {
-        label: 'A person has reviewed the generated and wired code',
-        ok: this.reviewed(),
-        detail: this.reviewed() ? 'approved' : 'waiting for a reviewer'
+        label: 'No other use case is failing',
+        ok: open.length === 0,
+        detail: open.length ? `${this.joinWords(open)} still fails, and needs a decision` : 'none'
       }
     ];
   });
-  readonly mergeReady = computed(() => this.mergeChecks().every(c => c.ok));
 
   readonly skippedUi = computed(() =>
     (this.uiMap()?.screens ?? []).flatMap(s => s.skipped.map(k => ({ ...k, screen: s.name })))
@@ -652,27 +649,16 @@ export class QaPipelineComponent {
   }
 
   // ── Step 7 → 8 ───────────────────────────────────────────
-  openMergeGate(): void {
-    if (!this.runReport()) return;
+  openFixPr(): void {
+    const fix = this.runReport()?.fix;
+    if (!fix) return;
     this.stage.set(8);
-    const blocking = this.mergeChecks().filter(c => !c.ok && !c.label.startsWith('A person'));
-    this.notify(blocking.length ? 'warn' : 'info', 'Review and merge',
-      blocking.length
-        ? `The merge is blocked: ${blocking.map(c => c.label.toLowerCase()).join('; ')}. Approving it does not override a failing check.`
-        : 'Every automated check holds. A reviewer approves, and then it can merge.');
+    this.notify('success', `The fix for ${fix.useCase} is a pull request`,
+      `${fix.results.map(r => `${r.suite}: ${r.after}`).join('; ')}. The pipeline stops here: a person reviews it and decides whether to merge.`);
   }
 
   backToRun(): void {
     this.stage.set(7);
-  }
-
-  merge(): void {
-    if (this.mergeReady()) {
-      this.notify('success', 'Merged', 'Every check held and a reviewer approved.');
-    } else {
-      const open = this.mergeChecks().filter(c => !c.ok).map(c => c.label.toLowerCase());
-      this.notify('warn', 'Not merged', `Still open: ${open.join('; ')}.`);
-    }
   }
 
   // ── Toasts: say what just happened, and what to do next ──
@@ -728,7 +714,6 @@ export class QaPipelineComponent {
     this.selectedStepsFile.set(0);
     this.selectedPage.set(0);
     this.runReport.set(null);
-    this.reviewed.set(false);
     this.toasts.set([]);
   }
 
