@@ -194,7 +194,7 @@
       "useCase": "UC2",
       "title": "Reschedule",
       "finding": "PUT /api/schedules/{id} returns 500: the form sends no Id, and the generic update copies 0 onto the tracked key.",
-      "outcome": "Open: fix written up for review, not applied",
+      "outcome": "Open: the fix is in a pull request (step 8), not merged",
       "status": "open"
     },
     {
@@ -232,5 +232,49 @@
       "outcome": "Open: reported",
       "status": "open"
     }
-  ]
+  ],
+  "fix": {
+    "useCase": "UC2",
+    "title": "Customer reschedules",
+    "recordedOn": "2026-12-22",
+    "pullRequest": {
+      "url": "https://github.com/jjkst/RukuApiService/pull/1",
+      "label": "RukuApiService #1"
+    },
+    "cause": "The booking form sends no id, so the API read it as 0 and tried to overwrite the booking's real one. The API answered 500.",
+    "change": "The shared update takes the id from the URL. A new test sends the same data as the form, which the old update test didn't.",
+    "file": "RukuServiceApi/Controllers/BaseController.cs",
+    "diff": [
+      "+ // The route says which row to update. A body without an Id arrives as 0, and copying",
+      "+ // that onto the tracked key makes EF Core throw.",
+      "+ _context.Entry(updatedEntity).Property(\"Id\").CurrentValue = id;",
+      "  _context.Entry(entity).CurrentValues.SetValues(updatedEntity);",
+      "  await _context.SaveChangesAsync();"
+    ],
+    "results": [
+      {
+        "suite": "UI journeys",
+        "before": "4 of 5 pass",
+        "after": "5 of 5 pass",
+        "note": "Without the fix: the 2026-12-18 run from step 7"
+      },
+      {
+        "suite": "API checks",
+        "before": "8 of 10 pass",
+        "after": "9 of 10 pass"
+      },
+      {
+        "suite": "Integration tests",
+        "before": "57 of 58 pass",
+        "after": "58 of 58 pass",
+        "note": "Includes the new test, which fails without the fix"
+      }
+    ],
+    "stillOpen": [
+      {
+        "useCase": "UC5",
+        "text": "any signed-in user can add an availability window, and the access matrix says owners only. The pull request leaves that for the spec owner to decide."
+      }
+    ]
+  }
 }
