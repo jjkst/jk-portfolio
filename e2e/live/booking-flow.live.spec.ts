@@ -104,9 +104,13 @@ class Customer {
     await expect(p).toHaveURL(/\/features/);
   }
 
+  /** Opens the booking form and waits for the dates it offers. Navigates instead of clicking the
+   *  Schedule Manager tab: after a reload the app is already on that tab and has fetched the
+   *  dates, so a click fetches nothing and the wait never ends. Listening before the load starts
+   *  means the request can't be missed. */
   async openBookingForm() {
     const dates = this.page.waitForResponse(r => r.url().includes('/availabilities/dates'));
-    await this.page.getByRole('button', { name: 'Schedule Manager' }).click();
+    await this.page.goto('/features/schedule-manager');
     await dates;
   }
 
