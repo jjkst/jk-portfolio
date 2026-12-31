@@ -282,7 +282,8 @@ test.describe('QA Pipeline Demo', () => {
     await expect(page.locator('.doc-meta')).toContainText('UI journeys: 4 of 5 pass');
     await expect(page.locator('.doc-meta')).toContainText('API checks: 8 of 10 pass');
     await expect(page.locator('table.report').first()).toContainText('never says the customer enters their name');
-    await expect(page.locator('.findings')).toContainText('Who manages availability');
+    await expect(page.locator('.findings li[data-status="decided"]')).toContainText('Who manages availability');
+    await expect(page.locator('.findings')).not.toContainText('a decision for the owner');
     await expect(page.locator('.results li[data-status="fail"]')).toHaveCount(3);
     await expect(page.locator('.toast').last()).toContainText('UI journeys: 4 of 5 pass; API checks: 8 of 10 pass');
 
@@ -297,6 +298,8 @@ test.describe('QA Pipeline Demo', () => {
     await expect(rows.nth(1)).toContainText('9 of 10 pass');
     await expect(page.locator('.checks li.ok')).toHaveCount(3);
     await expect(page.locator('.still-open')).toContainText('UC5');
+    await expect(page.locator('.still-open')).toContainText('decided separately');
+    await expect(page.locator('.checks')).toContainText('UC5 still fails, on purpose in this demo');
     await expect(page.getByRole('link', { name: /Open the pull request/ }))
       .toHaveAttribute('href', 'https://github.com/jjkst/RukuApiService/pull/1');
     await expect(page.getByRole('button', { name: 'Merge', exact: true })).toHaveCount(0);

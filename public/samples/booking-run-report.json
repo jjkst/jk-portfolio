@@ -103,7 +103,7 @@
           "useCase": "UC5",
           "title": "A customer adds a window → 403",
           "status": "fail",
-          "reason": "201: any signed-in user can; the access matrix says owners only (open conflict)"
+          "reason": "201: any signed-in user can; the access matrix says owners only. Kept that way for this demo"
         }
       ]
     }
@@ -215,8 +215,8 @@
       "useCase": "UC5",
       "title": "Who manages availability",
       "finding": "Any signed-in user can add a window; the access matrix says owners only. The API check fails with 201 instead of 403.",
-      "outcome": "Open: a decision for the owner (conflict 2 in the use-case flow)",
-      "status": "open"
+      "outcome": "Decided 2026-12-30: this demo stays open to any signed-in user. A new setting, off here, limits it to admins and owners",
+      "status": "decided"
     },
     {
       "useCase": "UC1",
@@ -273,7 +273,7 @@
     "stillOpen": [
       {
         "useCase": "UC5",
-        "text": "any signed-in user can add an availability window, and the access matrix says owners only. The pull request leaves that for the spec owner to decide."
+        "text": "any signed-in user can add an availability window, and the access matrix says owners only. That was decided separately: this demo stays open to everyone who signs in, and a setting limits it to admins and owners elsewhere. So the API check still fails here, on purpose."
       }
     ]
   }

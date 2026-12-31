@@ -438,7 +438,7 @@ export class QaPipelineComponent {
       {
         label: 'No other use case is failing',
         ok: open.length === 0,
-        detail: open.length ? `${this.joinWords(open)} still fails, and needs a decision` : 'none'
+        detail: open.length ? `${this.joinWords(open)} still fails, on purpose in this demo` : 'none'
       }
     ];
   });

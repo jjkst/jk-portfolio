@@ -42,5 +42,5 @@
 </ul>
 
 @for (o of fix().stillOpen; track o.useCase) {
-  <p class="still-open"><strong>Still open, {{ o.useCase }}:</strong> {{ o.text }}</p>
+  <p class="still-open"><strong>Not part of this fix, {{ o.useCase }}:</strong> {{ o.text }}</p>
 }
